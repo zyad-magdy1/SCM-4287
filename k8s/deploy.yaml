@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: scm-4287
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: scm-4287
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: inventory}}
+  template:
+    metadata: {labels: {app: inventory}}
+    spec:
+      containers:
+      - name: inventory
+        image: scm-4287-inventory:1.0
+        imagePullPolicy: IfNotPresent
+        ports: [{containerPort: 50051}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: inventory, namespace: scm-4287}
+spec:
+  selector: {app: inventory}
+  ports: [{port: 50051, targetPort: 50051}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: orders, namespace: scm-4287}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: orders}}
+  template:
+    metadata: {labels: {app: orders}}
+    spec:
+      containers:
+      - name: orders
+        image: scm-4287-orders:1.0
+        imagePullPolicy: IfNotPresent
+        ports: [{containerPort: 8000}]
+        env:
+        - name: INVENTORY_URL
+          value: http://inventory:50051
+        - name: JWT_SECRET
+          valueFrom: {secretKeyRef: {name: scm-jwt, key: JWT_SECRET}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: orders, namespace: scm-4287}
+spec:
+  selector: {app: orders}
+  ports: [{port: 8000, targetPort: 8000}]

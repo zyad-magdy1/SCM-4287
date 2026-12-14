@@ -1,0 +1,11 @@
+{
+  "AssignmentNumber": 4287,
+  "Project": "Retail",
+  "InitialCapacity": 4307,
+  "RuleLimit": 2,
+  "ResourceCapacities": {
+    "4287-R1": 4307,
+    "4287-R2": 4312,
+    "4287-R3": 4317
+  }
+}

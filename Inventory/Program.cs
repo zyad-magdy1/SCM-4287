@@ -1,0 +1,59 @@
+using Grpc.Core;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Scm4287.Contracts;
+using Scm4287.Inventory;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile(
+    Path.Combine(AppContext.BaseDirectory, "assignment-config.json"),
+    optional: false,
+    reloadOnChange: false);
+builder.WebHost.UseUrls(builder.Configuration["Grpc:Address"] ?? "http://0.0.0.0:50051");
+builder.WebHost.ConfigureKestrel(options =>
+    options.ConfigureEndpointDefaults(endpoint => endpoint.Protocols = HttpProtocols.Http2));
+
+var settings = builder.Configuration.Get<InventorySettings>()
+    ?? throw new InvalidOperationException("Could not load assignment-config.json.");
+
+builder.Services.AddGrpc();
+builder.Services.AddSingleton(new InventoryStore(settings));
+
+var app = builder.Build();
+app.MapGrpcService<InventoryRpcService>();
+app.Run();
+
+public sealed class InventoryRpcService(InventoryStore store) : InventoryApi.InventoryApiBase
+{
+    public override Task<StockReply> GetAvailability(AvailabilityRequest request, ServerCallContext context) =>
+        Execute(() => store.GetAvailability(request.ResourceId));
+
+    public override Task<StockReply> Reserve(ReserveRequest request, ServerCallContext context) =>
+        Execute(() => store.Reserve(request.ResourceId, request.Quantity, request.ReservationId));
+
+    public override Task<StockReply> Adjust(AdjustRequest request, ServerCallContext context) =>
+        Execute(() => store.Adjust(request.ResourceId, request.Delta, request.OperationId));
+
+    public override Task<StockReply> Release(ReleaseRequest request, ServerCallContext context) =>
+        Execute(() => store.Release(request.ReservationId));
+
+    public override Task<ResetReply> Reset(ResetRequest request, ServerCallContext context)
+    {
+        var resources = store.Reset().Select(ToReply);
+        return Task.FromResult(new ResetReply { Availabilities = { resources } });
+    }
+
+    private static Task<StockReply> Execute(Func<StockSnapshot> operation)
+    {
+        try
+        {
+            return Task.FromResult(ToReply(operation()));
+        }
+        catch (InventoryStoreException exception)
+        {
+            throw new RpcException(new Status(exception.StatusCode, exception.Message));
+        }
+    }
+
+    private static StockReply ToReply(StockSnapshot snapshot) =>
+        new() { ResourceId = snapshot.ResourceId, Remaining = snapshot.Remaining };
+}
