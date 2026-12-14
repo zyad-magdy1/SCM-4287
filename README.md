@@ -1,6 +1,6 @@
 # SCM-4287 Retail
 
-Phase 1 provides the InventoryService gRPC service, an OrderService client stub, two console clients, and focused xUnit tests.
+Phases 1 and 2 provide the InventoryService gRPC service, OrderService REST CRUD, two console clients, and focused xUnit tests.
 
 ## Assignment configuration
 
@@ -20,7 +20,7 @@ InventoryService reads this file when it starts. Its gRPC address is configurabl
 - Git
 - Docker, kind, and kubectl are needed only for the later deployment phase
 
-Direct NuGet dependencies use pinned versions in the project files: Grpc.AspNetCore and Grpc.Net.Client `2.66.0`, Google.Protobuf `3.28.2`, Grpc.Tools `2.66.0`, xUnit `2.9.2`, xunit.runner.visualstudio `2.8.2`, and Microsoft.NET.Test.Sdk `17.12.0`.
+Direct NuGet dependencies use pinned versions in the project files: Grpc.AspNetCore and Grpc.Net.Client `2.66.0`, Google.Protobuf `3.28.2`, Grpc.Tools `2.66.0`, Microsoft.AspNetCore.Authentication.JwtBearer `8.0.11`, Swashbuckle.AspNetCore `6.9.0`, xUnit `2.9.2`, xunit.runner.visualstudio `2.8.2`, and Microsoft.NET.Test.Sdk `17.12.0`.
 
 ## Build and test
 
@@ -32,7 +32,7 @@ dotnet build Retail.sln --no-restore
 dotnet test Retail.sln --no-build
 ```
 
-## Run the gRPC service and clients
+## Run the services and clients
 
 Start InventoryService in one terminal:
 
@@ -54,5 +54,24 @@ OrderClient demonstrates reservations and exactly-once release by reservation ID
 dotnet run --project Clients/OrderClient/OrderClient.csproj -- reserve 4287-R2 3 demo-order
 dotnet run --project Clients/OrderClient/OrderClient.csproj -- release demo-order
 ```
+
+Start OrderService in another terminal after InventoryService is running:
+
+```powershell
+$env:JWT_SECRET = "local-development-only-secret-value-32-bytes-minimum"
+$env:INVENTORY_URL = "http://localhost:50051"
+dotnet run --project Orders/Orders.csproj
+```
+
+REST endpoints:
+
+- `POST /api/orders` creates an order (`201`), with invalid input (`400`), unknown resources (`404`), capacity conflicts (`409`), and unavailable inventory (`503`).
+- `GET /api/orders/{id}` returns an order (`200`) or `404`.
+- `PUT /api/orders/{id}` updates resource and quantity (`200`), returning `400`, `404`, `409`, or `503` as appropriate.
+- `DELETE /api/orders/{id}` cancels and releases stock once (`204`); missing orders return `404` and repeat cancellation returns `409`.
+
+The request examples are in `Orders/Orders.http`. Swagger UI is available at `/swagger`, and the exported OpenAPI document is `Orders/openapi.json`. The OrderService gRPC calls use a two-second deadline; updates that touch two resources compensate the first inventory change if the second fails. A failed compensation is logged and returned as `503` for reconciliation.
+
+The new REST routes are intentionally unauthenticated until the security phase. Keep OrderService local and do not expose it publicly before then. `JWT_SECRET` is needed to start the current host because its existing WebSocket and availability handlers use JWT validation; use only a dummy local value and never commit a real key.
 
 The in-memory inventory is protected by a lock. A rejected operation leaves its state unchanged. Reset restores the configured capacities and clears reservation and adjustment IDs.

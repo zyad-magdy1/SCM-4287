@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:8000
+
+### Create an order
+# @name createOrder
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "resourceId": "4287-R2",
+  "quantity": 3
+}
+
+### Read the created order
+@orderId = {{createOrder.response.body.id}}
+GET {{baseUrl}}/api/orders/{{orderId}}
+
+### Update its resource and quantity
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Content-Type: application/json
+
+{
+  "resourceId": "4287-R1",
+  "quantity": 4
+}
+
+### Cancel the order (204 No Content)
+DELETE {{baseUrl}}/api/orders/{{orderId}}
+
+### Invalid quantity (400 Bad Request)
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "resourceId": "4287-R1",
+  "quantity": 0
+}
+
+### Unknown order (404 Not Found)
+GET {{baseUrl}}/api/orders/not-a-real-order

@@ -8,7 +8,7 @@ public sealed class InventoryStore
     private readonly Dictionary<string, int> _initialCapacities;
     private readonly Dictionary<string, int> _remaining;
     private readonly Dictionary<string, Reservation> _reservations = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _adjustmentIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Adjustment> _adjustments = new(StringComparer.Ordinal);
     private readonly string _protectedResourceId;
     private readonly int _minimumRemaining;
 
@@ -82,9 +82,14 @@ public sealed class InventoryStore
             }
 
             EnsureIdentifier(operationId, "Operation ID");
-            if (_adjustmentIds.Contains(operationId))
+            if (_adjustments.TryGetValue(operationId, out var previousAdjustment))
             {
-                throw new InventoryStoreException(StatusCode.AlreadyExists, "Adjustment ID has already been used.");
+                if (previousAdjustment.ResourceId != resourceId || previousAdjustment.Delta != delta)
+                {
+                    throw new InventoryStoreException(StatusCode.AlreadyExists, "Adjustment ID has already been used for a different change.");
+                }
+
+                return Snapshot(resourceId);
             }
 
             var nextRemaining = (long)_remaining[resourceId] + delta;
@@ -95,7 +100,7 @@ public sealed class InventoryStore
             }
 
             _remaining[resourceId] = (int)nextRemaining;
-            _adjustmentIds.Add(operationId);
+            _adjustments.Add(operationId, new Adjustment(resourceId, delta));
             return Snapshot(resourceId);
         }
     }
@@ -138,7 +143,7 @@ public sealed class InventoryStore
             }
 
             _reservations.Clear();
-            _adjustmentIds.Clear();
+            _adjustments.Clear();
             return _remaining
                 .OrderBy(resource => resource.Key, StringComparer.Ordinal)
                 .Select(resource => new StockSnapshot(resource.Key, resource.Value))
@@ -187,6 +192,8 @@ public sealed class InventoryStore
         public int Quantity { get; } = quantity;
         public bool IsReleased { get; set; }
     }
+
+    private sealed record Adjustment(string ResourceId, int Delta);
 }
 
 public sealed class InventoryStoreException(StatusCode statusCode, string message) : Exception(message)

@@ -70,6 +70,30 @@ public sealed class InventoryStoreTests
     }
 
     [Fact]
+    public void Repeating_the_same_adjustment_is_idempotent()
+    {
+        var store = CreateStore();
+
+        store.Adjust("4287-R2", -2, "retryable-adjustment");
+        var retry = store.Adjust("4287-R2", -2, "retryable-adjustment");
+
+        Assert.Equal(4310, retry.Remaining);
+    }
+
+    [Fact]
+    public void Reusing_an_adjustment_id_for_a_different_change_is_rejected_without_mutation()
+    {
+        var store = CreateStore();
+        store.Adjust("4287-R2", -2, "reused-adjustment");
+
+        var exception = Assert.Throws<InventoryStoreException>(
+            () => store.Adjust("4287-R2", -3, "reused-adjustment"));
+
+        Assert.Equal(StatusCode.AlreadyExists, exception.StatusCode);
+        Assert.Equal(4310, store.GetAvailability("4287-R2").Remaining);
+    }
+
+    [Fact]
     public void Release_is_exactly_once_and_duplicate_release_leaves_state_unchanged()
     {
         var store = CreateStore();
