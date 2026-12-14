@@ -43,7 +43,7 @@ app.UseServiceModel(serviceBuilder =>
         "/soap");
 });
 var orders=new ConcurrentDictionary<string,OrderResponse>(); var gate=new SemaphoreSlim(1,1);
-var sockets=new ConcurrentDictionary<WebSocket,string>();
+var sockets=new ConcurrentDictionary<WebSocket,WebSocketSubscriber>();
 async Task<StockReply> Adjust(string resourceId, int delta, string operationId, CancellationToken cancellationToken = default)
 {
     var request = new AdjustRequest { ResourceId = resourceId, Delta = delta, OperationId = operationId };
@@ -68,11 +68,44 @@ async Task<StockReply> GetAvailability(string resourceId, CancellationToken canc
         new AvailabilityRequest { ResourceId = resourceId },
         deadline: DateTime.UtcNow.AddSeconds(2),
         cancellationToken: cancellationToken);
-async Task Publish(string rid,string action,int remaining)
+async Task SendSocketMessage(WebSocketSubscriber subscriber, object message, CancellationToken cancellationToken)
 {
-    var data=Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new {resourceId=rid,action,remaining}));
-    foreach(var pair in sockets.ToArray()) if(pair.Value==rid && pair.Key.State==WebSocketState.Open)
-    { try { await pair.Key.SendAsync(data,WebSocketMessageType.Text,true,CancellationToken.None); } catch { sockets.TryRemove(pair.Key,out _); } }
+    var data = JsonSerializer.SerializeToUtf8Bytes(message);
+    await subscriber.SendLock.WaitAsync(cancellationToken);
+    try
+    {
+        if (subscriber.Socket.State == WebSocketState.Open)
+        {
+            await subscriber.Socket.SendAsync(data, WebSocketMessageType.Text, true, cancellationToken);
+        }
+    }
+    finally
+    {
+        subscriber.SendLock.Release();
+    }
+}
+
+async Task Publish(string transactionId, string resourceId, string eventType, int remainingCapacity)
+{
+    var message = new { transactionId, resourceId, eventType, remainingCapacity };
+    foreach (var subscriber in sockets.Values)
+    {
+        if (subscriber.ResourceId != resourceId || subscriber.Socket.State != WebSocketState.Open)
+        {
+            continue;
+        }
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await SendSocketMessage(subscriber, message, timeout.Token);
+        }
+        catch (Exception exception) when (exception is WebSocketException or ObjectDisposedException or OperationCanceledException)
+        {
+            app.Logger.LogWarning(exception, "Removing a disconnected WebSocket subscriber for resource {ResourceId}.", resourceId);
+            sockets.TryRemove(subscriber.Socket, out _);
+        }
+    }
 }
 IResult Failure(RpcException exception)
 {
@@ -134,7 +167,7 @@ app.MapPost("/api/orders", async Task<IResult> (CreateOrderRequest input, Cancel
                 detail: "An order with this ID already exists.");
         }
 
-        await Publish(input.ResourceId, "created", stock.Remaining);
+        await Publish(id, input.ResourceId, "created", stock.Remaining);
         return Results.Created($"/api/orders/{id}", order);
     }
     finally
@@ -195,12 +228,25 @@ app.MapPut("/api/orders/{id}", async Task<IResult> (string id, UpdateOrderReques
                 detail: "A cancelled order cannot be updated.");
         }
 
+        var transactionId = Guid.NewGuid().ToString("D");
         if (oldOrder.ResourceId == input.ResourceId && oldOrder.Quantity == input.Quantity)
         {
+            StockReply currentStock;
+            try
+            {
+                currentStock = await GetAvailability(input.ResourceId, cancellationToken);
+            }
+            catch (RpcException exception)
+            {
+                return Failure(exception);
+            }
+
+            await Publish(transactionId, input.ResourceId, "updated", currentStock.Remaining);
             return Results.Ok(oldOrder);
         }
 
         StockReply updatedStock;
+        StockReply? releasedStock = null;
         if (oldOrder.ResourceId == input.ResourceId)
         {
             try
@@ -234,12 +280,11 @@ app.MapPut("/api/orders/{id}", async Task<IResult> (string id, UpdateOrderReques
 
             try
             {
-                var releasedStock = await Adjust(
+                releasedStock = await Adjust(
                     oldOrder.ResourceId,
                     oldOrder.Quantity,
                     $"move-release:{id}:{input.ResourceId}:{input.Quantity}",
                     cancellationToken);
-                await Publish(oldOrder.ResourceId, "released", releasedStock.Remaining);
             }
             catch (RpcException exception)
             {
@@ -269,7 +314,12 @@ app.MapPut("/api/orders/{id}", async Task<IResult> (string id, UpdateOrderReques
 
         var updatedOrder = new OrderResponse(id, input.ResourceId, input.Quantity, "active");
         orders[id] = updatedOrder;
-        await Publish(input.ResourceId, "updated", updatedStock.Remaining);
+        if (releasedStock is not null)
+        {
+            await Publish(transactionId, oldOrder.ResourceId, "updated", releasedStock.Remaining);
+        }
+
+        await Publish(transactionId, input.ResourceId, "updated", updatedStock.Remaining);
         return Results.Ok(updatedOrder);
     }
     finally
@@ -319,7 +369,7 @@ app.MapDelete("/api/orders/{id}", async Task<IResult> (string id, CancellationTo
 
         var cancelledOrder = order with { Status = "cancelled" };
         orders[id] = cancelledOrder;
-        await Publish(order.ResourceId, "cancelled", stock.Remaining);
+        await Publish(Guid.NewGuid().ToString("D"), order.ResourceId, "cancelled", stock.Remaining);
         return Results.NoContent();
     }
     finally
@@ -335,15 +385,182 @@ app.MapDelete("/api/orders/{id}", async Task<IResult> (string id, CancellationTo
     .ProducesProblem(StatusCodes.Status409Conflict)
     .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 app.MapGet("/soap/wsdl", () => Results.Redirect("/soap?wsdl")).ExcludeFromDescription();
-app.Map("/ws",async (HttpContext ctx)=>
+app.Map("/ws", async (HttpContext ctx) =>
 {
-    if(!ctx.WebSockets.IsWebSocketRequest){ctx.Response.StatusCode=400;return;}
-    var token=ctx.Request.Query["token"].ToString();
-    try {var principal=new JwtSecurityTokenHandler().ValidateToken(token,new TokenValidationParameters{ValidateIssuer=true,ValidIssuer="scm-4287",ValidateAudience=true,ValidAudience="scm-4287",ValidateIssuerSigningKey=true,IssuerSigningKey=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),ValidateLifetime=true},out _);if(principal.Identity?.IsAuthenticated!=true)throw new Exception();}
-    catch{ctx.Response.StatusCode=401;return;}
-    using var ws=await ctx.WebSockets.AcceptWebSocketAsync();var buffer=new byte[4096];
-    try {while(ws.State==WebSocketState.Open){var r=await ws.ReceiveAsync(buffer,CancellationToken.None);if(r.MessageType==WebSocketMessageType.Close)break;try {using var j=JsonDocument.Parse(buffer.AsMemory(0,r.Count));var rid=j.RootElement.GetProperty("resourceId").GetString();if(rid!=null){await GetAvailability(rid,ctx.RequestAborted);sockets[ws]=rid;var ack=Encoding.UTF8.GetBytes("subscribed:"+rid);await ws.SendAsync(ack,WebSocketMessageType.Text,true,CancellationToken.None);}}catch(Exception){var msg=Encoding.UTF8.GetBytes("invalid subscription");await ws.SendAsync(msg,WebSocketMessageType.Text,true,CancellationToken.None);}}}
-    finally{sockets.TryRemove(ws,out _);}
+    if (!ctx.WebSockets.IsWebSocketRequest)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return;
+    }
+
+    var token = ctx.Request.Query["token"].ToString();
+    try
+    {
+        var principal = new JwtSecurityTokenHandler().ValidateToken(
+            token,
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = "scm-4287",
+                ValidateAudience = true,
+                ValidAudience = "scm-4287",
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+                ValidateLifetime = true
+            },
+            out _);
+        if (principal.Identity?.IsAuthenticated != true)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+    }
+    catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+    var subscriber = new WebSocketSubscriber(socket);
+    sockets.TryAdd(socket, subscriber);
+    var buffer = new byte[1024];
+
+    try
+    {
+        while (socket.State == WebSocketState.Open)
+        {
+            using var message = new MemoryStream();
+            WebSocketReceiveResult receiveResult;
+            var messageTooLarge = false;
+
+            do
+            {
+                receiveResult = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), ctx.RequestAborted);
+                if (receiveResult.MessageType == WebSocketMessageType.Close)
+                {
+                    await socket.CloseOutputAsync(
+                        WebSocketCloseStatus.NormalClosure,
+                        "Connection closed",
+                        CancellationToken.None);
+                    return;
+                }
+
+                if (message.Length + receiveResult.Count > 4096)
+                {
+                    messageTooLarge = true;
+                }
+                else if (!messageTooLarge)
+                {
+                    message.Write(buffer, 0, receiveResult.Count);
+                }
+            }
+            while (!receiveResult.EndOfMessage);
+
+            if (messageTooLarge)
+            {
+                await SendSocketMessage(
+                    subscriber,
+                    new { type = "error", message = "Subscription message is too large." },
+                    ctx.RequestAborted);
+                continue;
+            }
+
+            if (receiveResult.MessageType != WebSocketMessageType.Text)
+            {
+                await SendSocketMessage(
+                    subscriber,
+                    new { type = "error", message = "Subscription messages must be text JSON." },
+                    ctx.RequestAborted);
+                continue;
+            }
+
+            JsonDocument request;
+            try
+            {
+                request = JsonDocument.Parse(message.ToArray());
+            }
+            catch (JsonException)
+            {
+                await SendSocketMessage(
+                    subscriber,
+                    new { type = "error", message = "Subscription message must contain valid JSON." },
+                    ctx.RequestAborted);
+                continue;
+            }
+
+            using (request)
+            {
+                var root = request.RootElement;
+                if (root.ValueKind != JsonValueKind.Object
+                    || !root.TryGetProperty("action", out var action)
+                    || action.ValueKind != JsonValueKind.String
+                    || action.GetString() != "subscribe")
+                {
+                    await SendSocketMessage(
+                        subscriber,
+                        new { type = "error", message = "Action must be 'subscribe'." },
+                        ctx.RequestAborted);
+                    continue;
+                }
+
+                if (!root.TryGetProperty("resourceId", out var resourceIdElement)
+                    || resourceIdElement.ValueKind != JsonValueKind.String
+                    || string.IsNullOrWhiteSpace(resourceIdElement.GetString()))
+                {
+                    await SendSocketMessage(
+                        subscriber,
+                        new { type = "error", message = "A resourceId is required." },
+                        ctx.RequestAborted);
+                    continue;
+                }
+
+                var resourceId = resourceIdElement.GetString()!;
+                try
+                {
+                    await GetAvailability(resourceId, ctx.RequestAborted);
+                }
+                catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
+                {
+                    await SendSocketMessage(
+                        subscriber,
+                        new { type = "error", message = "Unknown resourceId." },
+                        ctx.RequestAborted);
+                    continue;
+                }
+                catch (RpcException exception)
+                {
+                    app.Logger.LogWarning(exception, "Could not validate WebSocket subscription for {ResourceId}.", resourceId);
+                    await SendSocketMessage(
+                        subscriber,
+                        new { type = "error", message = "InventoryService is unavailable." },
+                        ctx.RequestAborted);
+                    continue;
+                }
+
+                await subscriber.SendLock.WaitAsync(ctx.RequestAborted);
+                try
+                {
+                    var acknowledgement = JsonSerializer.SerializeToUtf8Bytes(
+                        new { type = "ack", action = "subscribe", resourceId });
+                    await socket.SendAsync(
+                        acknowledgement,
+                        WebSocketMessageType.Text,
+                        true,
+                        ctx.RequestAborted);
+                    subscriber.ResourceId = resourceId;
+                }
+                finally
+                {
+                    subscriber.SendLock.Release();
+                }
+            }
+        }
+    }
+    finally
+    {
+        sockets.TryRemove(socket, out _);
+    }
 });
 app.Run();
 
@@ -371,3 +588,10 @@ public sealed record UpdateOrderRequest
 
 /// <summary>An order returned by the REST API.</summary>
 public sealed record OrderResponse(string Id, string ResourceId, int Quantity, string Status);
+
+internal sealed class WebSocketSubscriber(WebSocket socket)
+{
+    public WebSocket Socket { get; } = socket;
+    public SemaphoreSlim SendLock { get; } = new(1, 1);
+    public volatile string? ResourceId;
+}

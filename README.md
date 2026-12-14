@@ -1,6 +1,6 @@
 # SCM-4287 Retail
 
-Phases 1–3 provide the InventoryService gRPC service, OrderService REST CRUD and SOAP availability endpoint, console clients, and focused xUnit tests.
+Phases 1–4 provide the InventoryService gRPC service, OrderService REST CRUD, SOAP availability and WebSocket notifications, console clients, and focused xUnit tests.
 
 ## Assignment configuration
 
@@ -83,5 +83,17 @@ With both services running, the SOAP console client creates an order through RES
 ```powershell
 dotnet run --project Clients/SoapClient/SoapClient.csproj
 ```
+
+## WebSocket notifications
+
+The persistent WebSocket endpoint is `/ws`. Connect with a valid JWT in the `token` query parameter, then send `{"action":"subscribe","resourceId":"4287-R1"}`. The server acknowledges valid resources with JSON and returns a JSON validation error for malformed requests or unknown resources. Each successful create, update, or cancel sends `transactionId`, `resourceId`, `eventType`, and `remainingCapacity` to subscribers of every affected resource.
+
+Set `WS_TOKEN` to a valid OrderService JWT and run the console demo while both services are running. It keeps one connection open while it creates, updates, and cancels an order:
+
+```powershell
+dotnet run --project Clients/WebSocketClient/WebSocketClient.csproj
+```
+
+The token-generation script is part of Phase 5; do not use a real signing key in local demos.
 
 The in-memory inventory is protected by a lock. A rejected operation leaves its state unchanged. Reset restores the configured capacities and clears reservation and adjustment IDs.
