@@ -1,6 +1,6 @@
 # SCM-4287 Retail
 
-Phases 1 and 2 provide the InventoryService gRPC service, OrderService REST CRUD, two console clients, and focused xUnit tests.
+Phases 1–3 provide the InventoryService gRPC service, OrderService REST CRUD and SOAP availability endpoint, console clients, and focused xUnit tests.
 
 ## Assignment configuration
 
@@ -20,7 +20,7 @@ InventoryService reads this file when it starts. Its gRPC address is configurabl
 - Git
 - Docker, kind, and kubectl are needed only for the later deployment phase
 
-Direct NuGet dependencies use pinned versions in the project files: Grpc.AspNetCore and Grpc.Net.Client `2.66.0`, Google.Protobuf `3.28.2`, Grpc.Tools `2.66.0`, Microsoft.AspNetCore.Authentication.JwtBearer `8.0.11`, Swashbuckle.AspNetCore `6.9.0`, xUnit `2.9.2`, xunit.runner.visualstudio `2.8.2`, and Microsoft.NET.Test.Sdk `17.12.0`.
+Direct NuGet dependencies use pinned versions in the project files: Grpc.AspNetCore and Grpc.Net.Client `2.66.0`, Google.Protobuf `3.28.2`, Grpc.Tools `2.66.0`, Microsoft.AspNetCore.Authentication.JwtBearer `8.0.11`, Swashbuckle.AspNetCore `6.9.0`, CoreWCF.Http and CoreWCF.Primitives `1.9.2`, Microsoft.Bcl.Cryptography `10.0.16`, xUnit `2.9.2`, xunit.runner.visualstudio `2.8.2`, and Microsoft.NET.Test.Sdk `17.12.0`.
 
 ## Build and test
 
@@ -73,5 +73,15 @@ REST endpoints:
 The request examples are in `Orders/Orders.http`. Swagger UI is available at `/swagger`, and the exported OpenAPI document is `Orders/openapi.json`. The OrderService gRPC calls use a two-second deadline; updates that touch two resources compensate the first inventory change if the second fails. A failed compensation is logged and returned as `503` for reconciliation.
 
 The new REST routes are intentionally unauthenticated until the security phase. Keep OrderService local and do not expose it publicly before then. `JWT_SECRET` is needed to start the current host because its existing WebSocket and availability handlers use JWT validation; use only a dummy local value and never commit a real key.
+
+## SOAP availability
+
+OrderService exposes SOAP 1.1 `GetAvailability(resourceId)` at `POST /soap`. CoreWCF generates the WSDL at `/soap?wsdl` (also available through `/soap/wsdl`); this runtime WSDL is the contract source. The operation reads through InventoryService gRPC, and an unknown resource returns a SOAP Fault. XML request examples are in `Orders/soap/`.
+
+With both services running, the SOAP console client creates an order through REST, verifies that SOAP availability reflects the reduced capacity, sends an unknown-resource request, and cancels the order:
+
+```powershell
+dotnet run --project Clients/SoapClient/SoapClient.csproj
+```
 
 The in-memory inventory is protected by a lock. A rejected operation leaves its state unchanged. Reset restores the configured capacities and clears reservation and adjustment IDs.

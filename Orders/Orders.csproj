@@ -12,6 +12,9 @@
     <PackageReference Include="Grpc.Tools" Version="2.66.0" PrivateAssets="All" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+    <PackageReference Include="CoreWCF.Http" Version="1.9.2" />
+    <PackageReference Include="CoreWCF.Primitives" Version="1.9.2" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <Protobuf Include="../Contracts/inventory.proto" GrpcServices="Client" />
   </ItemGroup>
 </Project>

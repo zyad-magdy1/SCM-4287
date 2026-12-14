@@ -3,7 +3,9 @@ using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using System.Xml.Linq;
+using CoreWCF;
+using CoreWCF.Configuration;
+using CoreWCF.Description;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -21,9 +23,25 @@ builder.Services.AddAuthorization();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddValidation();
 builder.Services.AddSwaggerGen(options => options.OperationFilter<OrderExamplesOperationFilter>());
-var app=builder.Build(); app.UseWebSockets(); app.UseDefaultFiles(); app.UseStaticFiles(); app.UseAuthentication(); app.UseAuthorization(); app.UseSwagger(); app.UseSwaggerUI();
 var channel=GrpcChannel.ForAddress(Environment.GetEnvironmentVariable("INVENTORY_URL")??"http://localhost:50051");
 var inventory=new InventoryApi.InventoryApiClient(channel);
+builder.Services.AddSingleton(channel);
+builder.Services.AddSingleton(inventory);
+builder.Services.AddServiceModelServices();
+builder.Services.AddServiceModelMetadata();
+builder.Services.AddSingleton<AvailabilitySoapService>();
+builder.Services.AddSingleton<IServiceBehavior, UseRequestHeadersForMetadataAddressBehavior>();
+var app=builder.Build(); app.UseWebSockets(); app.UseDefaultFiles(); app.UseStaticFiles(); app.UseAuthentication(); app.UseAuthorization(); app.UseSwagger(); app.UseSwaggerUI();
+var metadata = app.Services.GetRequiredService<ServiceMetadataBehavior>();
+metadata.HttpGetEnabled = true;
+metadata.HttpsGetEnabled = false;
+app.UseServiceModel(serviceBuilder =>
+{
+    serviceBuilder.AddService<AvailabilitySoapService>();
+    serviceBuilder.AddServiceEndpoint<AvailabilitySoapService, IAvailabilitySoapService>(
+        new BasicHttpBinding(),
+        "/soap");
+});
 var orders=new ConcurrentDictionary<string,OrderResponse>(); var gate=new SemaphoreSlim(1,1);
 var sockets=new ConcurrentDictionary<WebSocket,string>();
 async Task<StockReply> Adjust(string resourceId, int delta, string operationId, CancellationToken cancellationToken = default)
@@ -316,22 +334,7 @@ app.MapDelete("/api/orders/{id}", async Task<IResult> (string id, CancellationTo
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict)
     .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
-app.MapGet("/soap/wsdl",()=>Results.Text(System.IO.File.ReadAllText("inventory.wsdl"),"text/xml"));
-app.MapPost("/soap",async (HttpRequest req)=>
-{
-    const string env="http://schemas.xmlsoap.org/soap/envelope/";
-    XNamespace soap=env;XNamespace inv="urn:scm4287:inventory";
-    try {
-        var doc=XDocument.Load(req.Body);var rid=doc.Descendants(inv+"resourceId").FirstOrDefault()?.Value;
-        if(string.IsNullOrWhiteSpace(rid))throw new ArgumentException("resourceId required");
-        var s=await GetAvailability(rid);
-        var xml=new XDocument(new XElement(soap+"Envelope",new XAttribute(XNamespace.Xmlns+"soap",env),new XElement(soap+"Body",new XElement(inv+"GetAvailabilityResponse",new XElement(inv+"resourceId",rid),new XElement(inv+"remaining",s.Remaining)))));
-        return Results.Text(xml.ToString(),"text/xml");
-    }catch(Exception e) when(e is RpcException or System.Xml.XmlException or ArgumentException) {
-        var xml=new XDocument(new XElement(soap+"Envelope",new XAttribute(XNamespace.Xmlns+"soap",env),new XElement(soap+"Body",new XElement(soap+"Fault",new XElement("faultcode","soap:Client"),new XElement("faultstring",e.Message)))));
-        return Results.Text(xml.ToString(),"text/xml",statusCode:500);
-    }
-});
+app.MapGet("/soap/wsdl", () => Results.Redirect("/soap?wsdl")).ExcludeFromDescription();
 app.Map("/ws",async (HttpContext ctx)=>
 {
     if(!ctx.WebSockets.IsWebSocketRequest){ctx.Response.StatusCode=400;return;}

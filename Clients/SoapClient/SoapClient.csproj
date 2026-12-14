@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../Orders/soap/valid-request.xml" Link="soap/valid-request.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Orders/soap/unknown-resource-request.xml" Link="soap/unknown-resource-request.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

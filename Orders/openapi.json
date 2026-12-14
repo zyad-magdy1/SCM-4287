@@ -321,30 +321,6 @@
           }
         }
       }
-    },
-    "/soap/wsdl": {
-      "get": {
-        "tags": [
-          "OrderService"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/soap": {
-      "post": {
-        "tags": [
-          "OrderService"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
     }
   },
   "components": {
