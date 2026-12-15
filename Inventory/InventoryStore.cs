@@ -71,7 +71,12 @@ public sealed class InventoryStore
         }
     }
 
-    public StockSnapshot Adjust(string resourceId, int delta, string operationId)
+    public StockSnapshot Adjust(
+        string resourceId,
+        int delta,
+        string operationId,
+        CancellationToken cancellationToken = default,
+        DateTime? deadline = null)
     {
         lock (_gate)
         {
@@ -99,6 +104,7 @@ public sealed class InventoryStore
                 throw new InventoryStoreException(StatusCode.FailedPrecondition, "Adjustment exceeds the maximum supported capacity.");
             }
 
+            EnsureRequestCanCommit(cancellationToken, deadline);
             _remaining[resourceId] = (int)nextRemaining;
             _adjustments.Add(operationId, new Adjustment(resourceId, delta));
             return Snapshot(resourceId);
@@ -181,6 +187,19 @@ public sealed class InventoryStore
         if (nextRemaining < minimum)
         {
             throw new InventoryStoreException(StatusCode.FailedPrecondition, "Insufficient capacity or protected-resource limit would be violated.");
+        }
+    }
+
+    private static void EnsureRequestCanCommit(CancellationToken cancellationToken, DateTime? deadline)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            throw new InventoryStoreException(StatusCode.Cancelled, "The request was cancelled before the adjustment was committed.");
+        }
+
+        if (deadline is not null && DateTime.UtcNow >= deadline.Value)
+        {
+            throw new InventoryStoreException(StatusCode.DeadlineExceeded, "The request deadline expired before the adjustment was committed.");
         }
     }
 

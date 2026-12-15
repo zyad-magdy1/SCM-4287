@@ -82,6 +82,51 @@ public sealed class InventoryStoreTests
     }
 
     [Fact]
+    public void Cancelled_adjustment_does_not_change_stock_or_consume_its_operation_id()
+    {
+        var store = CreateStore();
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var exception = Assert.Throws<InventoryStoreException>(
+            () => store.Adjust("4287-R2", -1, "cancelled-adjustment", cancellation.Token));
+        Assert.Equal(StatusCode.Cancelled, exception.StatusCode);
+        Assert.Equal(4312, store.GetAvailability("4287-R2").Remaining);
+
+        var retry = store.Adjust("4287-R2", -1, "cancelled-adjustment");
+
+        Assert.Equal(4311, retry.Remaining);
+    }
+
+    [Fact]
+    public void Expired_deadline_does_not_change_stock_or_consume_its_operation_id()
+    {
+        var store = CreateStore();
+
+        var exception = Assert.Throws<InventoryStoreException>(
+            () => store.Adjust(
+                "4287-R2",
+                -1,
+                "expired-adjustment",
+                deadline: DateTime.UtcNow.AddSeconds(-1)));
+
+        Assert.Equal(StatusCode.DeadlineExceeded, exception.StatusCode);
+        Assert.Equal(4312, store.GetAvailability("4287-R2").Remaining);
+
+        var retry = store.Adjust("4287-R2", -1, "expired-adjustment");
+
+        Assert.Equal(4311, retry.Remaining);
+
+        var duplicate = store.Adjust(
+            "4287-R2",
+            -1,
+            "expired-adjustment",
+            deadline: DateTime.UtcNow.AddSeconds(-1));
+
+        Assert.Equal(4311, duplicate.Remaining);
+    }
+
+    [Fact]
     public void Reusing_an_adjustment_id_for_a_different_change_is_rejected_without_mutation()
     {
         var store = CreateStore();

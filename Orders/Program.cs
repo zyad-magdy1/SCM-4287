@@ -87,20 +87,41 @@ var orders=new ConcurrentDictionary<string,OrderResponse>(); var gate=new Semaph
 var sockets=new ConcurrentDictionary<WebSocket,WebSocketSubscriber>();
 async Task<StockReply> Adjust(string resourceId, int delta, string operationId, CancellationToken cancellationToken = default)
 {
-    var request = new AdjustRequest { ResourceId = resourceId, Delta = delta, OperationId = operationId };
+    var deadline = DateTime.UtcNow.AddSeconds(2);
+    var request = new AdjustRequest
+    {
+        ResourceId = resourceId,
+        Delta = delta,
+        OperationId = operationId,
+        CommitDeadlineUnixMs = new DateTimeOffset(deadline).ToUnixTimeMilliseconds()
+    };
     try
     {
         return await inventory.AdjustAsync(
             request,
-            deadline: DateTime.UtcNow.AddSeconds(2),
+            deadline: deadline,
             cancellationToken: cancellationToken);
     }
     catch (RpcException exception) when (exception.StatusCode is StatusCode.DeadlineExceeded or StatusCode.Unavailable)
     {
-        return await inventory.AdjustAsync(
-            request,
-            deadline: DateTime.UtcNow.AddSeconds(2),
-            cancellationToken: cancellationToken);
+        var retryDeadline = DateTime.UtcNow.AddSeconds(2);
+        try
+        {
+            return await inventory.AdjustAsync(
+                request,
+                deadline: retryDeadline,
+                cancellationToken: cancellationToken);
+        }
+        catch (RpcException retryException) when (retryException.StatusCode is StatusCode.DeadlineExceeded or StatusCode.Unavailable)
+        {
+            var remaining = retryDeadline - DateTime.UtcNow;
+            if (remaining > TimeSpan.Zero)
+            {
+                await Task.Delay(remaining);
+            }
+
+            throw;
+        }
     }
 }
 

@@ -30,8 +30,39 @@ public sealed class InventoryRpcService(InventoryStore store) : InventoryApi.Inv
     public override Task<StockReply> Reserve(ReserveRequest request, ServerCallContext context) =>
         Execute(context, () => store.Reserve(request.ResourceId, request.Quantity, request.ReservationId));
 
-    public override Task<StockReply> Adjust(AdjustRequest request, ServerCallContext context) =>
-        Execute(context, () => store.Adjust(request.ResourceId, request.Delta, request.OperationId));
+    public override Task<StockReply> Adjust(AdjustRequest request, ServerCallContext context)
+    {
+        if (request.CommitDeadlineUnixMs < 0)
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Commit deadline must not be negative."));
+        }
+
+        var commitDeadline = context.Deadline;
+        if (request.CommitDeadlineUnixMs > 0)
+        {
+            DateTime operationDeadline;
+            try
+            {
+                operationDeadline = DateTimeOffset.FromUnixTimeMilliseconds(request.CommitDeadlineUnixMs).UtcDateTime;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "Commit deadline is outside the supported range."));
+            }
+
+            if (operationDeadline < commitDeadline)
+            {
+                commitDeadline = operationDeadline;
+            }
+        }
+
+        return Execute(context, () => store.Adjust(
+            request.ResourceId,
+            request.Delta,
+            request.OperationId,
+            context.CancellationToken,
+            commitDeadline));
+    }
 
     public override Task<StockReply> Release(ReleaseRequest request, ServerCallContext context) =>
         Execute(context, () => store.Release(request.ReservationId));
@@ -53,6 +84,10 @@ public sealed class InventoryRpcService(InventoryStore store) : InventoryApi.Inv
         catch (InventoryStoreException exception)
         {
             throw new RpcException(new Status(exception.StatusCode, exception.Message));
+        }
+        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
+        {
+            throw new RpcException(new Status(StatusCode.Cancelled, "The request was cancelled."));
         }
     }
 

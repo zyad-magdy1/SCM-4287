@@ -175,6 +175,9 @@ public sealed class OrderApiTests(RetailIntegrationFixture fixture)
             fixture.UserToken);
         Assert.Equal(created, await ReadOrderAsync(getResponse));
         Assert.Equal(stockBeforeFailure, await fixture.GetAvailabilityAsync("4287-R2"));
+
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+        Assert.Equal(stockBeforeFailure, await fixture.GetAvailabilityAsync("4287-R2"));
     }
 
     private static async Task<OrderDto> ReadOrderAsync(HttpResponseMessage response) =>

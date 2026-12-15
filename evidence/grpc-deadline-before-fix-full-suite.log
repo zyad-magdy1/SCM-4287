@@ -1,0 +1,123 @@
+Five full-suite runs after cancellation-aware mutation fix - 2026-12-15T18:07:09.8409021+02:00
+
+================ FULL SUITE RUN 1/5 ================
+COMMAND: dotnet test Retail.sln --configuration Debug
+EXIT_CODE: 0
+RUN_STATUS: FAIL/BLOCKED
+INTEGRATION_SUMMARY=True INVENTORY_SUMMARY=False POLICY_BLOCK=True
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.48] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+
+Passed!  - Failed:     0, Passed:    16, Skipped:     0, Total:    16, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+================ FULL SUITE RUN 2/5 ================
+COMMAND: dotnet test Retail.sln --configuration Debug
+EXIT_CODE: 0
+RUN_STATUS: FAIL/BLOCKED
+INTEGRATION_SUMMARY=True INVENTORY_SUMMARY=False POLICY_BLOCK=True
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.46] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+
+Passed!  - Failed:     0, Passed:    16, Skipped:     0, Total:    16, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+================ FULL SUITE RUN 3/5 ================
+COMMAND: dotnet test Retail.sln --configuration Debug
+EXIT_CODE: 0
+RUN_STATUS: FAIL/BLOCKED
+INTEGRATION_SUMMARY=True INVENTORY_SUMMARY=False POLICY_BLOCK=True
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.25] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+
+Passed!  - Failed:     0, Passed:    16, Skipped:     0, Total:    16, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+================ FULL SUITE RUN 4/5 ================
+COMMAND: dotnet test Retail.sln --configuration Debug
+EXIT_CODE: 1
+RUN_STATUS: FAIL/BLOCKED
+INTEGRATION_SUMMARY=False INVENTORY_SUMMARY=False POLICY_BLOCK=True
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.48] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+dotnet.exe : [xUnit.net 00:00:07.83]     Scm4287.Integration.Tests.OrderApiTests.Grpc_deadline_failure_returns_503_and_preserves_order_and_stock [FAIL]
+At line:2 char:329
++ ... g';$output=(& dotnet test Retail.sln --configuration Debug 2>&1|Out-S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([xUnit.net 00:0...nd_stock [FAIL]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  Failed Scm4287.Integration.Tests.OrderApiTests.Grpc_deadline_failure_returns_503_and_preserves_order_and_stock [4 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: AvailabilityDto { ResourceId = 4287-R2, Remaining = 4309 }
+Actual:   AvailabilityDto { ResourceId = 4287-R2, Remaining = 4308 }
+  Stack Trace:
+     at Scm4287.Integration.Tests.OrderApiTests.Grpc_deadline_failure_returns_503_and_preserves_order_and_stock() in D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\OrderApiTests.cs:line 177
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:    15, Skipped:     0, Total:    16, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+================ FULL SUITE RUN 5/5 ================
+COMMAND: dotnet test Retail.sln --configuration Debug
+EXIT_CODE: 0
+RUN_STATUS: FAIL/BLOCKED
+INTEGRATION_SUMMARY=True INVENTORY_SUMMARY=False POLICY_BLOCK=True
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.41] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+
+Passed!  - Failed:     0, Passed:    16, Skipped:     0, Total:    16, Duration: 5 s - Integration.Tests.dll (net10.0)
+
+FINAL: 0/5 full-suite runs completed both test projects successfully; 5 run(s) failed or were blocked.

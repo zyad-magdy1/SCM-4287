@@ -1,0 +1,63 @@
+Targeted deadline regression after explicit operation expiry and idempotent retry - 2026-12-15T18:18:55.9261209+02:00
+
+RUN 1/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 2/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 3/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 4/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 5/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 6/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 7/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 8/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 9/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+RUN 10/10
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build --filter "FullyQualifiedName~Grpc_deadline_failure_returns_503_and_preserves_order_and_stock"
+EXIT_CODE: 0
+STATUS: PASS
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - Integration.Tests.dll (net10.0)
+
+TARGETED RESULT: 10/10 passing deadline regression runs.

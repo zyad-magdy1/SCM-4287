@@ -85,7 +85,7 @@ REST endpoints:
 - `DELETE /api/orders/{id}` cancels and releases stock once for admins (`204`); missing orders return `404` and repeat cancellation returns `409`.
 - `POST /api/reset` resets inventory and clears all orders; admins only (`204`).
 
-The request examples are in `Orders/Orders.http`. Swagger UI is available at `/swagger`, and the exported OpenAPI document is `Orders/openapi.json`. The OrderService gRPC calls use a two-second deadline; updates that touch two resources compensate the first inventory change if the second fails. A failed compensation is logged and returned as `503` for reconciliation.
+The request examples are in `Orders/Orders.http`. Swagger UI is available at `/swagger`, and the exported OpenAPI document is `Orders/openapi.json`. The OrderService gRPC calls use a two-second deadline. Adjustment retries keep the original commit cutoff: InventoryService rejects an uncommitted adjustment after that cutoff, while a replay of an already-applied operation ID returns the current stock without applying the delta again. This prevents a queued request from changing inventory after OrderService has reported a timeout. Updates that touch two resources compensate the first inventory change if the second fails. A failed compensation is logged and returned as `503` for reconciliation.
 
 All REST endpoints require a signed JWT. Creating and reading orders require any valid token; updating, deleting, and resetting require the `admin` role. `JWT_SECRET` must be supplied through the environment and contain at least 32 UTF-8 bytes.
 
