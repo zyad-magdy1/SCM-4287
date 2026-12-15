@@ -1,0 +1,61 @@
+Environment check - 2026-12-15T17:24:31.8828683+02:00
+
+COMMAND: dotnet --list-sdks
+10.0.405 [C:\Program Files\dotnet\sdk]
+
+EXIT: 0
+
+COMMAND: git --version
+git version 2.56.0.windows.1
+
+EXIT: 0
+
+COMMAND: docker info --format {{.ServerVersion}}
+29.10.1
+
+EXIT: 0
+
+COMMAND: kind version
+kind v0.33.0 go1.26.7 windows/amd64
+
+EXIT: 0
+
+COMMAND: kubectl version --client --output yaml
+clientVersion:
+  buildDate: "2026-11-10T19:26:08Z"
+  compiler: gc
+  gitCommit: 756939600b9a7180fc2df6550a4585b638875e67
+  gitTreeState: clean
+  gitVersion: v1.36.1
+  goVersion: go1.27.4
+  major: "1"
+  minor: "36"
+  platform: windows/amd64
+kustomizeVersion: v5.8.1
+
+
+EXIT: 0
+
+COMMAND: kind get clusters
+scm-4287
+
+EXIT: 0
+
+COMMAND: kubectl config current-context
+kind-scm-4287
+
+EXIT: 0
+
+COMMAND: Get-ExecutionPolicy -List
+
+        Scope ExecutionPolicy
+        ----- ---------------
+MachinePolicy       Undefined
+   UserPolicy       Undefined
+      Process       Undefined
+  CurrentUser       Undefined
+ LocalMachine       Undefined
+
+
+
+EXIT: 0

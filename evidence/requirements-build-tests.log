@@ -1,0 +1,36 @@
+Build and full test verification - 2026-12-15T17:24:55.8599476+02:00
+
+COMMAND: dotnet build Retail.sln --configuration Release
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Release\net10.0\Integration.Tests.dll
+  WebSocketClient -> D:\sams\project\SCM-4287-CSharp\Clients\WebSocketClient\bin\Release\net10.0\WebSocketClient.dll
+  OrderClient -> D:\sams\project\SCM-4287-CSharp\Clients\OrderClient\bin\Release\net10.0\OrderClient.dll
+  SoapClient -> D:\sams\project\SCM-4287-CSharp\Clients\SoapClient\bin\Release\net10.0\SoapClient.dll
+  InventoryClient -> D:\sams\project\SCM-4287-CSharp\Clients\InventoryClient\bin\Release\net10.0\InventoryClient.dll
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Release\net10.0\InventoryService.dll
+  Orders -> D:\sams\project\SCM-4287-CSharp\Orders\bin\Release\net10.0\OrderService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Release\net10.0\Inventory.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.55
+
+COMMAND: dotnet test Retail.sln --configuration Debug
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+A total of 1 test files matched the specified pattern.
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.66] Skipping: Integration.Tests (could not load dependent assembly 'Integration.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+
+Passed!  - Failed:     0, Passed:    11, Skipped:     0, Total:    11, Duration: 10 s - Inventory.Tests.dll (net10.0)

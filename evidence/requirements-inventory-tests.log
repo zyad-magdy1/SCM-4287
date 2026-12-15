@@ -1,0 +1,10 @@
+Inventory unit tests - 2026-12-15T17:31:07.4480989+02:00
+COMMAND: dotnet test tests/Inventory.Tests/Inventory.Tests.csproj --configuration Debug
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    11, Skipped:     0, Total:    11, Duration: 56 ms - Inventory.Tests.dll (net10.0)

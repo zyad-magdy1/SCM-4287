@@ -1,0 +1,62 @@
+Live kind API, SOAP, WebSocket and gRPC verification - 2026-12-15T17:34:07.0136055+02:00
+PASS | Missing bearer token | COMMAND: HTTP GET /health; Authorization=no Authorization header; JSON=<none> | RESULT: HTTP 401, expected 401
+PASS | Malformed token | COMMAND: HTTP GET /health; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 401, expected 401
+PASS | Invalid signature | COMMAND: HTTP GET /health; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 401, expected 401
+PASS | Expired token | COMMAND: HTTP GET /health; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 401, expected 401
+PASS | Wrong issuer | COMMAND: HTTP GET /health; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 401, expected 401
+PASS | Wrong audience | COMMAND: HTTP GET /health; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 401, expected 401
+PASS | Admin can reset inventory and orders | COMMAND: HTTP POST /api/reset; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+PASS | Reset restores R1 initial stock | COMMAND: HTTP GET /availability/4287-R1 with valid admin JWT | RESULT: remaining=4307
+PASS | R1 create boundary accepts 4305 | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":4305} | RESULT: HTTP 201, expected 201
+PASS | R1 boundary leaves exactly 2 | COMMAND: HTTP GET /availability/4287-R1 with valid admin JWT | RESULT: remaining=2
+PASS | Reset before over-boundary request | COMMAND: HTTP POST /api/reset; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+PASS | R1 create boundary rejects 4306 | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":4306} | RESULT: HTTP 409, expected 409
+PASS | Rejected R1 create leaves stock unchanged | COMMAND: HTTP GET /availability/4287-R1 with valid admin JWT | RESULT: remaining=4307
+PASS | Quantity zero rejected | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R2","quantity":0} | RESULT: HTTP 400, expected 400
+PASS | Insufficient R2 stock rejected | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R2","quantity":4313} | RESULT: HTTP 409, expected 409
+PASS | Rejected R2 operations preserve stock | COMMAND: HTTP GET /availability/4287-R2 with valid admin JWT | RESULT: remaining=4312
+PASS | Unknown resource rejected | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"unknown","quantity":1} | RESULT: HTTP 404, expected 404
+PASS | REST order create returns 201 | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":3} | RESULT: HTTP 201, expected 201
+PASS | Create returns Location header | COMMAND: HTTP POST /api/orders | RESULT: Location=/api/orders/352b9a28-a43e-4b21-bf33-32ab49574d18
+PASS | REST GET order by ID returns 200 | COMMAND: HTTP GET /api/orders/352b9a28-a43e-4b21-bf33-32ab49574d18; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 200, expected 200
+PASS | Unknown order GET returns 404 | COMMAND: HTTP GET /api/orders/not-a-real-order; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 404, expected 404
+PASS | REST PUT order update returns 200 | COMMAND: HTTP PUT /api/orders/352b9a28-a43e-4b21-bf33-32ab49574d18; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R2","quantity":5} | RESULT: HTTP 200, expected 200
+PASS | REST update affects shared R1 and R2 stock | COMMAND: GET /availability/4287-R1 and /availability/4287-R2 | RESULT: R1=4307 R2=4307
+PASS | REST delete returns 204 | COMMAND: HTTP DELETE /api/orders/352b9a28-a43e-4b21-bf33-32ab49574d18; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+PASS | Duplicate cancellation rejected | COMMAND: HTTP DELETE /api/orders/352b9a28-a43e-4b21-bf33-32ab49574d18; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 409, expected 409
+PASS | Delete releases inventory only once | COMMAND: GET /availability/4287-R2 | RESULT: R2=4312
+PASS | Reset before admin permission checks | COMMAND: HTTP POST /api/reset; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+PASS | User may create order | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":3} | RESULT: HTTP 201, expected 201
+PASS | Non-admin PUT returns 403 | COMMAND: HTTP PUT /api/orders/f18fd741-67e5-47a3-989b-96f2e09675fb; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":4} | RESULT: HTTP 403, expected 403
+PASS | Non-admin DELETE returns 403 | COMMAND: HTTP DELETE /api/orders/f18fd741-67e5-47a3-989b-96f2e09675fb; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 403, expected 403
+PASS | Non-admin reset returns 403 | COMMAND: HTTP POST /api/reset; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 403, expected 403
+PASS | Forbidden mutations preserve order and stock | COMMAND: GET order and R1 availability after 403 responses | RESULT: quantity=3 remaining=4304
+PASS | Admin reset after permission tests | COMMAND: HTTP POST /api/reset; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+PASS | Runtime WSDL available over HTTP/1.1 | COMMAND: GET /soap?wsdl | RESULT: HTTP 200, GetAvailability=True
+PASS | SOAP availability reflects shared reset inventory | COMMAND: POST /soap with valid-request.xml and SOAPAction urn:scm4287:inventory/GetAvailability | RESULT: HTTP 200 resource=4287-R1 remaining=4307
+PASS | SOAP unknown resource returns Fault | COMMAND: POST /soap with unknown-resource-request.xml | RESULT: HTTP 500 SOAP Fault=True
+PASS | WebSocket handshake rejects invalid token | COMMAND: ClientWebSocket ConnectAsync /ws with malformed bearer JWT | RESULT: connection rejected
+PASS | WebSocket subscription acknowledged | COMMAND: WebSocket /ws send subscribe resourceId=4287-R1 | RESULT: type=ack resource=4287-R1
+PASS | WebSocket event test create | COMMAND: HTTP POST /api/orders; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":1} | RESULT: HTTP 201, expected 201
+PASS | WebSocket create event fields | COMMAND: Receive event on the same open /ws connection | RESULT: {"transactionId":"39892eea-c0ed-44c9-97cc-da7a05c41106","resourceId":"4287-R1","eventType":"created","remainingCapacity":4306}
+PASS | WebSocket event test update | COMMAND: HTTP PUT /api/orders/39892eea-c0ed-44c9-97cc-da7a05c41106; Authorization=Bearer <signed test JWT>; JSON={"resourceId":"4287-R1","quantity":2} | RESULT: HTTP 200, expected 200
+PASS | WebSocket update event | COMMAND: Receive event on the same open /ws connection | RESULT: {"transactionId":"35197a97-4195-4bd4-8674-0e6e41405c83","resourceId":"4287-R1","eventType":"updated","remainingCapacity":4305}
+PASS | WebSocket event test cancel | COMMAND: HTTP DELETE /api/orders/39892eea-c0ed-44c9-97cc-da7a05c41106; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+PASS | WebSocket cancel event | COMMAND: Receive event on the same open /ws connection | RESULT: {"transactionId":"93859d51-f334-4a17-b76f-08edcdefc4e7","resourceId":"4287-R1","eventType":"cancelled","remainingCapacity":4307}
+PASS | Reset after WebSocket event tests | COMMAND: HTTP POST /api/reset; Authorization=Bearer <signed test JWT>; JSON=<none> | RESULT: HTTP 204, expected 204
+FAIL | Inventory gRPC HTTP/2 h2c client read | COMMAND: INVENTORY_URL=http://127.0.0.1:25051 dotnet run --no-build --configuration Release --project Clients/InventoryClient/InventoryClient.csproj -- get 4287-R1 | RESULT: dotnet.exe : Unhandled exception. System.IO.FileLoadException: Could not load file or assembly
+'D:\sams\project\SCM-4287-CSharp\Clients\InventoryClient\bin\Release\net10.0\InventoryClient.dll'. An Application
+Control policy has blocked this file. (0x800711C7)
+At line:2 char:15566
++ ... $grpcOutput=& dotnet run --no-build --configuration Release --project ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Unhandled excep...e. (0x800711C7):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+File name: 'D:\sams\project\SCM-4287-CSharp\Clients\InventoryClient\bin\Release\net10.0\InventoryClient.dll'
+FAIL | SOAP reflects live REST-created order | COMMAND: POST /api/orders {resourceId=4287-R1,quantity=7}; POST /soap using Orders/soap/valid-request.xml | RESULT: REST HTTP 201; SOAP HTTP 500 resource= remaining=
+PASS | SOAP reflects live REST-created order | COMMAND: POST /api/orders {resourceId=4287-R1,quantity=7}; POST /soap SOAPAction=urn:scm4287:inventory/GetAvailability with Orders/soap/valid-request.xml | RESULT: REST HTTP 201; SOAP HTTP 200 resource=4287-R1 remaining=4300
+PASS | Reset clears REST orders | COMMAND: POST /api/reset; GET /api/orders/941ea454-fe08-45eb-bd4a-a20174878a4a | RESULT: reset HTTP 204, follow-up GET HTTP 404
+FAIL | Local InventoryClient gRPC run blocked by enterprise application control | COMMAND: INVENTORY_URL=http://127.0.0.1:25051 dotnet run --no-build --configuration Release --project Clients/InventoryClient/InventoryClient.csproj -- get 4287-R1 | RESULT: host policy blocked InventoryClient.dll load (0x800711C7); no client RPC was sent.
+BLOCKED | Direct HTTP/2 h2c probe unavailable in Windows PowerShell 5.1 | COMMAND: PowerShell System.Net.Http h2c probe using SocketsHttpHandler | RESULT: type System.Net.Http.SocketsHttpHandler unavailable in this PowerShell/.NET Framework host; probe stopped before sending a gRPC request. Do not weaken application control.
+NOTE | The first SOAP-after-order probe omitted SOAPAction and returned 500; the corrected request with the documented SOAPAction returned 200 and 4300 remaining, as recorded above.

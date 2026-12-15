@@ -1,0 +1,11 @@
+Integration test re-run - 2026-12-15T17:44:07.7345501+02:00
+COMMAND: dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --no-build
+EXIT CODE: 0
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.19] Skipping: Integration.Tests (could not load dependent assembly 'Integration.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+
+INTERPRETATION: FAIL/blocked because Application Control prevented loading Integration.Tests.dll; the test runner reported no test available, so this is not a passing test result.
