@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using CoreWCF;
@@ -9,6 +8,7 @@ using CoreWCF.Description;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.OpenApi.Models;
 using Microsoft.IdentityModel.Tokens;
 using Scm4287.Contracts;
 using System.Net.WebSockets;
@@ -16,13 +16,54 @@ using System.Text.Json;
 
 var builder=WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls(builder.Configuration["Orders:Address"] ?? builder.Configuration["urls"] ?? "http://0.0.0.0:8000");
-var secret=Environment.GetEnvironmentVariable("JWT_SECRET") ?? throw new Exception("Set JWT_SECRET (at least 32 characters)");
-if(Encoding.UTF8.GetByteCount(secret)<32) throw new Exception("JWT_SECRET must be at least 32 bytes");
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o=>o.TokenValidationParameters=new TokenValidationParameters { ValidateIssuer=true,ValidIssuer="scm-4287",ValidateAudience=true,ValidAudience="scm-4287",ValidateIssuerSigningKey=true,IssuerSigningKey=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),ValidateLifetime=true,ClockSkew=TimeSpan.FromSeconds(10) });
-builder.Services.AddAuthorization();
+var secret=Environment.GetEnvironmentVariable("JWT_SECRET") ?? throw new InvalidOperationException("Set JWT_SECRET (at least 32 bytes).");
+if(Encoding.UTF8.GetByteCount(secret)<32) throw new InvalidOperationException("JWT_SECRET must be at least 32 bytes.");
+var tokenValidationParameters = new TokenValidationParameters
+{
+    ValidateIssuer = true,
+    ValidIssuer = "scm-4287",
+    ValidateAudience = true,
+    ValidAudience = "scm-4287",
+    ValidateIssuerSigningKey = true,
+    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+    ValidateLifetime = true,
+    RequireExpirationTime = true,
+    RequireSignedTokens = true,
+    ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+    RoleClaimType = ClaimTypes.Role,
+    ClockSkew = TimeSpan.FromSeconds(10)
+};
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => options.TokenValidationParameters = tokenValidationParameters);
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("admin")));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddValidation();
-builder.Services.AddSwaggerGen(options => options.OperationFilter<OrderExamplesOperationFilter>());
+builder.Services.AddSwaggerGen(options =>
+{
+    options.OperationFilter<OrderExamplesOperationFilter>();
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Enter a signed JWT as: Bearer {token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecurityScheme
+        {
+            Reference = new OpenApiReference
+            {
+                Type = ReferenceType.SecurityScheme,
+                Id = "Bearer"
+            }
+        }] = Array.Empty<string>()
+    });
+});
 var channel=GrpcChannel.ForAddress(Environment.GetEnvironmentVariable("INVENTORY_URL")??"http://localhost:50051");
 var inventory=new InventoryApi.InventoryApiClient(channel);
 builder.Services.AddSingleton(channel);
@@ -68,6 +109,24 @@ async Task<StockReply> GetAvailability(string resourceId, CancellationToken canc
         new AvailabilityRequest { ResourceId = resourceId },
         deadline: DateTime.UtcNow.AddSeconds(2),
         cancellationToken: cancellationToken);
+async Task ResetInventory(CancellationToken cancellationToken)
+{
+    var request = new ResetRequest();
+    try
+    {
+        await inventory.ResetAsync(
+            request,
+            deadline: DateTime.UtcNow.AddSeconds(2),
+            cancellationToken: cancellationToken);
+    }
+    catch (RpcException exception) when (exception.StatusCode is StatusCode.DeadlineExceeded or StatusCode.Unavailable)
+    {
+        await inventory.ResetAsync(
+            request,
+            deadline: DateTime.UtcNow.AddSeconds(2),
+            cancellationToken: cancellationToken);
+    }
+}
 async Task SendSocketMessage(WebSocketSubscriber subscriber, object message, CancellationToken cancellationToken)
 {
     var data = JsonSerializer.SerializeToUtf8Bytes(message);
@@ -119,8 +178,26 @@ IResult Failure(RpcException exception)
 
     return Results.Problem(statusCode: statusCode, detail: exception.Status.Detail);
 }
-app.MapGet("/health",()=>Results.Ok(new {status="ok"}));
-app.MapGet("/availability/{rid}",async (string rid)=>{try {return Results.Ok(await GetAvailability(rid));}catch(RpcException e){return Failure(e);}}).RequireAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
+    .Produces(StatusCodes.Status200OK)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .RequireAuthorization();
+app.MapGet("/availability/{rid}", async (string rid, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        return Results.Ok(await GetAvailability(rid, cancellationToken));
+    }
+    catch (RpcException exception)
+    {
+        return Failure(exception);
+    }
+})
+    .Produces(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .RequireAuthorization();
 app.MapPost("/api/orders", async Task<IResult> (CreateOrderRequest input, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(input.ResourceId))
@@ -182,7 +259,9 @@ app.MapPost("/api/orders", async Task<IResult> (CreateOrderRequest input, Cancel
     .ProducesValidationProblem(StatusCodes.Status400BadRequest)
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict)
-    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .RequireAuthorization();
 
 app.MapGet("/api/orders/{id}", IResult (string id) =>
 {
@@ -197,7 +276,9 @@ app.MapGet("/api/orders/{id}", IResult (string id) =>
     .WithSummary("Get an order by ID")
     .WithDescription("Returns the order, including its current active or cancelled status.")
     .Produces<OrderResponse>(StatusCodes.Status200OK)
-    .ProducesProblem(StatusCodes.Status404NotFound);
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .RequireAuthorization();
 
 app.MapPut("/api/orders/{id}", async Task<IResult> (string id, UpdateOrderRequest input, CancellationToken cancellationToken) =>
 {
@@ -334,7 +415,10 @@ app.MapPut("/api/orders/{id}", async Task<IResult> (string id, UpdateOrderReques
     .ProducesValidationProblem(StatusCodes.Status400BadRequest)
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict)
-    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .Produces(StatusCodes.Status403Forbidden)
+    .RequireAuthorization("AdminOnly");
 
 app.MapDelete("/api/orders/{id}", async Task<IResult> (string id, CancellationToken cancellationToken) =>
 {
@@ -383,7 +467,41 @@ app.MapDelete("/api/orders/{id}", async Task<IResult> (string id, CancellationTo
     .Produces(StatusCodes.Status204NoContent)
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict)
-    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .Produces(StatusCodes.Status403Forbidden)
+    .RequireAuthorization("AdminOnly");
+
+app.MapPost("/api/reset", async Task<IResult> (CancellationToken cancellationToken) =>
+{
+    await gate.WaitAsync(cancellationToken);
+    try
+    {
+        try
+        {
+            await ResetInventory(cancellationToken);
+        }
+        catch (RpcException exception)
+        {
+            return Failure(exception);
+        }
+
+        orders.Clear();
+        return Results.NoContent();
+    }
+    finally
+    {
+        gate.Release();
+    }
+})
+    .WithName("ResetInventoryAndOrders")
+    .WithSummary("Reset inventory and clear all orders")
+    .Produces(StatusCodes.Status204NoContent)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .Produces(StatusCodes.Status403Forbidden)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+    .RequireAuthorization("AdminOnly");
+
 app.MapGet("/soap/wsdl", () => Results.Redirect("/soap?wsdl")).ExcludeFromDescription();
 app.Map("/ws", async (HttpContext ctx) =>
 {
@@ -393,29 +511,7 @@ app.Map("/ws", async (HttpContext ctx) =>
         return;
     }
 
-    var token = ctx.Request.Query["token"].ToString();
-    try
-    {
-        var principal = new JwtSecurityTokenHandler().ValidateToken(
-            token,
-            new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidIssuer = "scm-4287",
-                ValidateAudience = true,
-                ValidAudience = "scm-4287",
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
-                ValidateLifetime = true
-            },
-            out _);
-        if (principal.Identity?.IsAuthenticated != true)
-        {
-            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return;
-        }
-    }
-    catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
+    if (ctx.User.Identity?.IsAuthenticated != true)
     {
         ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return;

@@ -1,8 +1,11 @@
 @baseUrl = http://localhost:8000
+@userToken = {{$processEnv USER_TOKEN}}
+@adminToken = {{$processEnv ADMIN_TOKEN}}
 
 ### Create an order
 # @name createOrder
 POST {{baseUrl}}/api/orders
+Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
@@ -13,9 +16,11 @@ Content-Type: application/json
 ### Read the created order
 @orderId = {{createOrder.response.body.id}}
 GET {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{userToken}}
 
 ### Update its resource and quantity
 PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -25,9 +30,11 @@ Content-Type: application/json
 
 ### Cancel the order (204 No Content)
 DELETE {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
 
 ### Invalid quantity (400 Bad Request)
 POST {{baseUrl}}/api/orders
+Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
@@ -36,4 +43,12 @@ Content-Type: application/json
 }
 
 ### Unknown order (404 Not Found)
+GET {{baseUrl}}/api/orders/not-a-real-order
+Authorization: Bearer {{userToken}}
+
+### Reset inventory and clear orders (admin only)
+POST {{baseUrl}}/api/reset
+Authorization: Bearer {{adminToken}}
+
+### Missing token (401 Unauthorized)
 GET {{baseUrl}}/api/orders/not-a-real-order

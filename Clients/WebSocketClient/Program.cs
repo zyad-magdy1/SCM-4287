@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text.Json;
@@ -16,12 +17,13 @@ var baseAddress = new Uri(ordersAddress.EndsWith('/') ? ordersAddress : $"{order
 var webSocketUri = new UriBuilder(baseAddress)
 {
     Scheme = baseAddress.Scheme == "https" ? "wss" : "ws",
-    Path = "/ws",
-    Query = $"token={Uri.EscapeDataString(token)}"
+    Path = "/ws"
 }.Uri;
 
 using var socket = new ClientWebSocket();
+socket.Options.SetRequestHeader("Authorization", $"Bearer {token}");
 using var httpClient = new HttpClient { BaseAddress = baseAddress };
+httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 await socket.ConnectAsync(webSocketUri, CancellationToken.None);
 await SendJsonAsync(socket, new { action = "subscribe", resourceId });
 

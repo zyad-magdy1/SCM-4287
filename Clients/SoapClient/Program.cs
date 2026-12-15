@@ -1,14 +1,23 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
 var ordersAddress = Environment.GetEnvironmentVariable("ORDERS_URL") ?? "http://localhost:8000";
+var adminToken = Environment.GetEnvironmentVariable("ADMIN_TOKEN");
+if (string.IsNullOrWhiteSpace(adminToken))
+{
+    Console.Error.WriteLine("Set ADMIN_TOKEN to a valid OrderService JWT.");
+    return 2;
+}
+
 var baseAddress = new Uri(ordersAddress.EndsWith('/') ? ordersAddress : $"{ordersAddress}/");
 var validRequest = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "soap", "valid-request.xml"));
 var faultRequest = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "soap", "unknown-resource-request.xml"));
 
 using var client = new HttpClient { BaseAddress = baseAddress };
+client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 var initialAvailability = await SendSoapAsync(client, validRequest);
 if (initialAvailability.StatusCode != HttpStatusCode.OK)
 {
