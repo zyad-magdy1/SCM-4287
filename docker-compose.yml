@@ -1,13 +1,18 @@
 services:
   inventory:
+    image: scm-4287-inventory-service:1.0.0
     build:
       context: .
       dockerfile: Inventory/Dockerfile
+    environment:
+      Grpc__Address: http://0.0.0.0:50051
   orders:
+    image: scm-4287-order-service:1.0.0
     build:
       context: .
       dockerfile: Orders/Dockerfile
     environment:
+      Orders__Address: http://0.0.0.0:8000
       INVENTORY_URL: http://inventory:50051
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
     ports:

@@ -1,6 +1,6 @@
 # SCM-4287 Retail
 
-Phases 1–5 provide the InventoryService gRPC service, OrderService REST CRUD, SOAP availability, WebSocket notifications, JWT security, console clients, and focused xUnit tests.
+Phases 1–6 provide the InventoryService gRPC service, OrderService REST CRUD, SOAP availability, WebSocket notifications, JWT security, console clients, Docker images, Kubernetes manifests, and focused xUnit tests.
 
 ## Assignment configuration
 
@@ -90,6 +90,30 @@ $env:WS_TOKEN = $env:ADMIN_TOKEN
 kubectl -n scm-4287 port-forward svc/orders 8000:8000
 kubectl -n scm-4287 port-forward svc/inventory 50051:50051
 ```
+
+## Phase 6: Docker and Kubernetes
+
+Both multi-stage Dockerfiles target .NET 10. The versioned local images are `scm-4287-order-service:1.0.0` and `scm-4287-inventory-service:1.0.0`. Docker Compose keeps InventoryService on its private network and binds OrderService only to `127.0.0.1`.
+
+To run both containers and verify OrderService can query InventoryService over gRPC through the internal SOAP endpoint:
+
+```powershell
+$env:JWT_SECRET = "local-development-only-secret-value-32-bytes-minimum"
+docker compose up --build --detach
+$soapHeaders = @{ SOAPAction = '"urn:scm4287:inventory/GetAvailability"' }
+$soapBody = Get-Content -LiteralPath .\Orders\soap\valid-request.xml -Raw
+Invoke-WebRequest -UseBasicParsing -Method Post -Uri http://127.0.0.1:8000/soap -ContentType 'text/xml; charset=utf-8' -Headers $soapHeaders -Body $soapBody
+docker compose down
+```
+
+For Kubernetes, install Docker, kind, and kubectl, then set `JWT_SECRET` in the current PowerShell session. `tools/deploy.ps1` requires a clean Git worktree, tests and builds the solution, builds both images, runs a temporary Compose smoke test that verifies OrderService's SOAP-to-gRPC call, and then loads the images into a `scm-4287` kind cluster. It creates the namespace and JWT Secret at deployment time, applies the ClusterIP Services and one-replica Deployments, waits for rollout, and restarts each Deployment to verify pod replacement. The secret value is read from the environment and is not stored in the repository. The deployment transcript is saved under `evidence/`. The script does not change PowerShell's execution policy; run it only in a session where local scripts are permitted.
+
+```powershell
+$env:JWT_SECRET = "local-development-only-secret-value-32-bytes-minimum"
+.\tools\deploy.ps1
+```
+
+The script uses the `Recreate` Deployment strategy because each service owns in-memory state and must not run overlapping replicas. It refuses to run from an uncommitted worktree; commit the generated deployment log before running it again.
 
 ## SOAP availability
 
