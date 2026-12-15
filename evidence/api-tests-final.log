@@ -1,0 +1,21 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Release\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Release\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+[xUnit.net 00:00:01.58]   Discovering: Integration.Tests
+[xUnit.net 00:00:01.62]   Discovered:  Integration.Tests
+[xUnit.net 00:00:01.63]   Starting:    Integration.Tests
+  Passed Scm4287.Integration.Tests.OrderApiTests.Create_boundary_allows_4305_and_rejects_4306_without_mutation [124 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Invalid_quantity_and_insufficient_capacity_leave_stock_unchanged [31 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Update_boundary_rejection_preserves_order_and_stock [58 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Failed_old_resource_release_compensates_new_resource_reservation [110 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Grpc_deadline_failure_returns_503_and_preserves_order_and_stock [4 s]
+[xUnit.net 00:01:13.13]   Finished:    Integration.Tests
+  Passed Scm4287.Integration.Tests.OrderApiTests.Rest_crud_updates_and_releases_inventory_once [32 ms]
+
+Test Run Successful.
+Total tests: 6
+     Passed: 6
+ Total time: 1.2255 Minutes

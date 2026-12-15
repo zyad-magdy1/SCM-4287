@@ -1,0 +1,18 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+[xUnit.net 00:00:04.16]   Discovering: Integration.Tests
+[xUnit.net 00:00:04.21]   Discovered:  Integration.Tests
+[xUnit.net 00:00:04.21]   Starting:    Integration.Tests
+[xUnit.net 00:00:35.78]   Finished:    Integration.Tests
+  Passed Scm4287.Integration.Tests.WebSocketTests.One_connection_receives_create_update_and_cancel_events [159 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.Unknown_resource_subscription_returns_error_and_connection_remains_open [27 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.Moving_order_notifies_subscribers_of_both_resources [24 ms]
+
+Test Run Successful.
+Total tests: 3
+     Passed: 3
+ Total time: 38.3422 Seconds

@@ -37,6 +37,15 @@ if (Test-Path -LiteralPath $wingetPackageRoot) {
         $env:Path = "$kindDirectory;$env:Path"
     }
 }
+$kubectlPackageRoot = Join-Path $wingetPackageRoot 'Kubernetes.kubectl_Microsoft.Winget.Source_8wekyb3d8bbwe'
+if (Test-Path -LiteralPath $kubectlPackageRoot) {
+    $kubectlDirectory = Get-ChildItem -LiteralPath $kubectlPackageRoot -File -Filter 'kubectl.exe' |
+        Select-Object -First 1 |
+        ForEach-Object { Split-Path -Parent $_.FullName }
+    if ($kubectlDirectory) {
+        $env:Path = "$kubectlDirectory;$env:Path"
+    }
+}
 
 function Invoke-Native {
     param(
@@ -64,6 +73,25 @@ function Invoke-NativeOutput {
     return ,$output
 }
 
+function Invoke-VerifiedTestProject {
+    param([Parameter(Mandatory = $true)][string]$ProjectPath)
+
+    $output = Invoke-NativeOutput 'dotnet' @(
+        'test', $ProjectPath, '--configuration', 'Release', '--verbosity', 'normal'
+    )
+    $testOutput = $output -join "`n"
+    if ($testOutput -match 'No test is available|Skipping:.*could not load dependent assembly') {
+        throw "The test runner did not load tests from '$ProjectPath'."
+    }
+
+    $summary = [regex]::Match($testOutput, '(?m)^Total tests:\s*(\d+)\s*$')
+    if (-not $summary.Success -or [int]$summary.Groups[1].Value -lt 1) {
+        throw "The test runner did not report any executed tests for '$ProjectPath'."
+    }
+
+    Write-Output $testOutput
+}
+
 Start-Transcript -Path $temporaryLog -Force | Out-Null
 try {
     Set-Location $repositoryRoot
@@ -88,7 +116,8 @@ try {
     $commit = ((Invoke-NativeOutput 'git' @('rev-parse', '--verify', 'HEAD')) -join '').Trim()
     Write-Output "Deploying clean commit $commit."
 
-    Invoke-Native 'dotnet' @('test', 'Retail.sln', '--configuration', 'Release', '--verbosity', 'minimal')
+    Invoke-VerifiedTestProject 'tests\Inventory.Tests\Inventory.Tests.csproj'
+    Invoke-VerifiedTestProject 'tests\Integration.Tests\Integration.Tests.csproj'
     Invoke-Native 'dotnet' @('build', 'Retail.sln', '--configuration', 'Release', '--no-restore', '--verbosity', 'minimal')
 
     Invoke-Native 'docker' @('info', '--format', '{{.ServerVersion}}')

@@ -1,0 +1,42 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+[xUnit.net 00:00:00.08]   Discovering: Integration.Tests
+[xUnit.net 00:00:00.13]   Discovered:  Integration.Tests
+[xUnit.net 00:00:00.13]   Starting:    Integration.Tests
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+[xUnit.net 00:00:01.56] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.
+  Passed Scm4287.Integration.Tests.OrderApiTests.Create_boundary_allows_4305_and_rejects_4306_without_mutation [112 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Invalid_quantity_and_insufficient_capacity_leave_stock_unchanged [19 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Update_boundary_rejection_preserves_order_and_stock [26 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Grpc_deadline_failure_returns_503_and_preserves_order_and_stock [4 s]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Rest_crud_updates_and_releases_inventory_once [41 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Missing_token_is_rejected [5 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "wrong-issuer") [10 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "wrong-audience") [3 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "invalid-signature") [2 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "malformed") [3 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "expired") [3 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Non_admin_is_forbidden_from_update_delete_and_reset_without_state_changes [18 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.WebSocket_handshake_rejects_a_missing_token [14 ms]
+[xUnit.net 00:00:10.14]   Finished:    Integration.Tests
+  Passed Scm4287.Integration.Tests.SoapTests.Soap_availability_reflects_a_rest_order [73 ms]
+  Passed Scm4287.Integration.Tests.SoapTests.Unknown_soap_resource_returns_a_fault [20 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.One_connection_receives_create_update_and_cancel_events [38 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.Unknown_resource_subscription_returns_error_and_connection_remains_open [15 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.Moving_order_notifies_subscribers_of_both_resources [20 ms]
+
+Test Run Successful.
+Total tests: 18
+     Passed: 18
+ Total time: 10.6741 Seconds

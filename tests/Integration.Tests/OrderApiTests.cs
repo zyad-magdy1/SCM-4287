@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Grpc.Net.Client;
+using Scm4287.Contracts;
 using Xunit;
 
 namespace Scm4287.Integration.Tests;
@@ -178,6 +180,46 @@ public sealed class OrderApiTests(RetailIntegrationFixture fixture)
 
         await Task.Delay(TimeSpan.FromMilliseconds(100));
         Assert.Equal(stockBeforeFailure, await fixture.GetAvailabilityAsync("4287-R2"));
+    }
+
+    [Fact]
+    public async Task Failed_old_resource_release_compensates_new_resource_reservation()
+    {
+        await fixture.ResetAsync();
+        using var createResponse = await fixture.SendAsync(
+            HttpMethod.Post,
+            "api/orders",
+            fixture.UserToken,
+            new { resourceId = "4287-R1", quantity = 3 });
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await ReadOrderAsync(createResponse);
+
+        using var channel = GrpcChannel.ForAddress(fixture.InventoryAddress);
+        var inventory = new InventoryApi.InventoryApiClient(channel);
+        await inventory.AdjustAsync(
+            new AdjustRequest
+            {
+                ResourceId = "4287-R1",
+                Delta = int.MaxValue - 4304,
+                OperationId = "external-adjustment-before-move",
+                CommitDeadlineUnixMs = DateTimeOffset.UtcNow.AddSeconds(5).ToUnixTimeMilliseconds()
+            },
+            deadline: DateTime.UtcNow.AddSeconds(5));
+
+        using var updateResponse = await fixture.SendAsync(
+            HttpMethod.Put,
+            $"api/orders/{created.Id}",
+            fixture.AdminToken,
+            new { resourceId = "4287-R2", quantity = 5 });
+        Assert.Equal(HttpStatusCode.Conflict, updateResponse.StatusCode);
+
+        using var getResponse = await fixture.SendAsync(
+            HttpMethod.Get,
+            $"api/orders/{created.Id}",
+            fixture.UserToken);
+        Assert.Equal(created, await ReadOrderAsync(getResponse));
+        Assert.Equal(int.MaxValue, (await fixture.GetAvailabilityAsync("4287-R1")).Remaining);
+        Assert.Equal(4312, (await fixture.GetAvailabilityAsync("4287-R2")).Remaining);
     }
 
     private static async Task<OrderDto> ReadOrderAsync(HttpResponseMessage response) =>

@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  WebSocketClient -> D:\sams\project\SCM-4287-CSharp\Clients\WebSocketClient\bin\Release\net10.0\WebSocketClient.dll
+  SoapClient -> D:\sams\project\SCM-4287-CSharp\Clients\SoapClient\bin\Release\net10.0\SoapClient.dll
+  InventoryClient -> D:\sams\project\SCM-4287-CSharp\Clients\InventoryClient\bin\Release\net10.0\InventoryClient.dll
+  OrderClient -> D:\sams\project\SCM-4287-CSharp\Clients\OrderClient\bin\Release\net10.0\OrderClient.dll
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Release\net10.0\Integration.Tests.dll
+  Orders -> D:\sams\project\SCM-4287-CSharp\Orders\bin\Release\net10.0\OrderService.dll
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Release\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Release\net10.0\Inventory.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.42

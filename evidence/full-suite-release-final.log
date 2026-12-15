@@ -1,0 +1,62 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Integration.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Release\net10.0\Integration.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Release\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Release\net10.0\InventoryService.dll
+A total of 1 test files matched the specified pattern.
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Release\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Release\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.05]   Discovering: Inventory.Tests
+[xUnit.net 00:00:00.10]   Discovered:  Inventory.Tests
+[xUnit.net 00:00:00.10]   Starting:    Inventory.Tests
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Cancelled_adjustment_does_not_change_stock_or_consume_its_operation_id [10 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Reserve_rejects_non_positive_quantity_without_changing_stock(quantity: -1) [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Reserve_rejects_non_positive_quantity_without_changing_stock(quantity: 0) [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Adjust_rejects_zero_delta_and_protected_limit_violation_without_mutating_state [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Reserve_can_leave_exactly_the_protected_minimum [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Reset_restores_configured_capacities_and_clears_reservations [11 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Reserve_rejects_crossing_the_protected_minimum_without_changing_stock [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Repeating_the_same_adjustment_is_idempotent [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Concurrent_reservations_never_overdraw_capacity [5 ms]
+[xUnit.net 00:00:00.20]   Finished:    Inventory.Tests
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Expired_deadline_does_not_change_stock_or_consume_its_operation_id [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Operations_reject_unknown_resources_without_changing_stock [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Release_is_exactly_once_and_duplicate_release_leaves_state_unchanged [< 1 ms]
+  Passed Scm4287.Inventory.Tests.InventoryStoreTests.Reusing_an_adjustment_id_for_a_different_change_is_rejected_without_mutation [< 1 ms]
+
+Test Run Successful.
+Total tests: 13
+     Passed: 13
+ Total time: 0.6016 Seconds
+[xUnit.net 00:00:01.48]   Discovering: Integration.Tests
+[xUnit.net 00:00:01.53]   Discovered:  Integration.Tests
+[xUnit.net 00:00:01.53]   Starting:    Integration.Tests
+  Passed Scm4287.Integration.Tests.InventoryGrpcTests.All_five_inventory_operations_work_over_http2 [153 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Create_boundary_allows_4305_and_rejects_4306_without_mutation [80 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Invalid_quantity_and_insufficient_capacity_leave_stock_unchanged [24 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Update_boundary_rejection_preserves_order_and_stock [32 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Failed_old_resource_release_compensates_new_resource_reservation [32 ms]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Grpc_deadline_failure_returns_503_and_preserves_order_and_stock [4 s]
+  Passed Scm4287.Integration.Tests.OrderApiTests.Rest_crud_updates_and_releases_inventory_once [36 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Missing_token_is_rejected [5 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "wrong-issuer") [9 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "wrong-audience") [3 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "invalid-signature") [2 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "malformed") [2 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Invalid_token_variants_are_rejected(tokenKind: "expired") [28 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.Non_admin_is_forbidden_from_update_delete_and_reset_without_state_changes [17 ms]
+  Passed Scm4287.Integration.Tests.SecurityTests.WebSocket_handshake_rejects_a_missing_token [12 ms]
+[xUnit.net 00:01:06.84]   Finished:    Integration.Tests
+  Passed Scm4287.Integration.Tests.SoapTests.Soap_availability_reflects_a_rest_order [64 ms]
+  Passed Scm4287.Integration.Tests.SoapTests.Unknown_soap_resource_returns_a_fault [15 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.One_connection_receives_create_update_and_cancel_events [59 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.Unknown_resource_subscription_returns_error_and_connection_remains_open [14 ms]
+  Passed Scm4287.Integration.Tests.WebSocketTests.Moving_order_notifies_subscribers_of_both_resources [21 ms]
+
+Test Run Successful.
+Total tests: 20
+     Passed: 20
+ Total time: 1.1212 Minutes

@@ -1,0 +1,5 @@
+PowerShell parser errors: 0
+Blocked no-tests output detected: True
+Release project test counts: 13, 20
+kubectl executable found: True
+Effective execution policy: Restricted

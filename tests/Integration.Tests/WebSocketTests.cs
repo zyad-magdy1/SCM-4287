@@ -35,7 +35,7 @@ public sealed class WebSocketTests(RetailIntegrationFixture fixture)
             ?? throw new InvalidOperationException("Order response was empty.");
 
         using var createdEvent = JsonDocument.Parse(await ReceiveTextAsync(socket, timeout.Token));
-        AssertEvent(createdEvent, "created", 4306);
+        AssertEvent(createdEvent, "4287-R1", "created", 4306);
 
         using var updateResponse = await fixture.SendAsync(
             HttpMethod.Put,
@@ -44,7 +44,7 @@ public sealed class WebSocketTests(RetailIntegrationFixture fixture)
             new { resourceId = "4287-R1", quantity = 2 });
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         using var updatedEvent = JsonDocument.Parse(await ReceiveTextAsync(socket, timeout.Token));
-        AssertEvent(updatedEvent, "updated", 4305);
+        AssertEvent(updatedEvent, "4287-R1", "updated", 4305);
 
         using var deleteResponse = await fixture.SendAsync(
             HttpMethod.Delete,
@@ -52,15 +52,79 @@ public sealed class WebSocketTests(RetailIntegrationFixture fixture)
             fixture.AdminToken);
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
         using var cancelledEvent = JsonDocument.Parse(await ReceiveTextAsync(socket, timeout.Token));
-        AssertEvent(cancelledEvent, "cancelled", 4307);
+        AssertEvent(cancelledEvent, "4287-R1", "cancelled", 4307);
         Assert.Equal(WebSocketState.Open, socket.State);
     }
 
-    private static void AssertEvent(JsonDocument document, string eventType, int remaining)
+    [Fact]
+    public async Task Unknown_resource_subscription_returns_error_and_connection_remains_open()
+    {
+        await fixture.ResetAsync();
+        using var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("Authorization", $"Bearer {fixture.AdminToken}");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await socket.ConnectAsync(fixture.WebSocketAddress, timeout.Token);
+
+        await SendTextAsync(socket, "{\"action\":\"subscribe\",\"resourceId\":\"unknown\"}", timeout.Token);
+        using var error = JsonDocument.Parse(await ReceiveTextAsync(socket, timeout.Token));
+        Assert.Equal("error", error.RootElement.GetProperty("type").GetString());
+        Assert.Equal("Unknown resourceId.", error.RootElement.GetProperty("message").GetString());
+        Assert.Equal(WebSocketState.Open, socket.State);
+
+        await SendTextAsync(socket, "{\"action\":\"subscribe\",\"resourceId\":\"4287-R1\"}", timeout.Token);
+        using var acknowledgement = JsonDocument.Parse(await ReceiveTextAsync(socket, timeout.Token));
+        Assert.Equal("ack", acknowledgement.RootElement.GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public async Task Moving_order_notifies_subscribers_of_both_resources()
+    {
+        await fixture.ResetAsync();
+        using var createResponse = await fixture.SendAsync(
+            HttpMethod.Post,
+            "api/orders",
+            fixture.UserToken,
+            new { resourceId = "4287-R1", quantity = 3 });
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<OrderDto>()
+            ?? throw new InvalidOperationException("Order response was empty.");
+
+        using var oldResourceSocket = new ClientWebSocket();
+        oldResourceSocket.Options.SetRequestHeader("Authorization", $"Bearer {fixture.AdminToken}");
+        using var newResourceSocket = new ClientWebSocket();
+        newResourceSocket.Options.SetRequestHeader("Authorization", $"Bearer {fixture.AdminToken}");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await oldResourceSocket.ConnectAsync(fixture.WebSocketAddress, timeout.Token);
+        await newResourceSocket.ConnectAsync(fixture.WebSocketAddress, timeout.Token);
+
+        await SendTextAsync(oldResourceSocket, "{\"action\":\"subscribe\",\"resourceId\":\"4287-R1\"}", timeout.Token);
+        await SendTextAsync(newResourceSocket, "{\"action\":\"subscribe\",\"resourceId\":\"4287-R2\"}", timeout.Token);
+        using var oldAcknowledgement = JsonDocument.Parse(await ReceiveTextAsync(oldResourceSocket, timeout.Token));
+        using var newAcknowledgement = JsonDocument.Parse(await ReceiveTextAsync(newResourceSocket, timeout.Token));
+        Assert.Equal("ack", oldAcknowledgement.RootElement.GetProperty("type").GetString());
+        Assert.Equal("ack", newAcknowledgement.RootElement.GetProperty("type").GetString());
+
+        using var updateResponse = await fixture.SendAsync(
+            HttpMethod.Put,
+            $"api/orders/{created.Id}",
+            fixture.AdminToken,
+            new { resourceId = "4287-R2", quantity = 5 });
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+
+        using var releasedEvent = JsonDocument.Parse(await ReceiveTextAsync(oldResourceSocket, timeout.Token));
+        using var reservedEvent = JsonDocument.Parse(await ReceiveTextAsync(newResourceSocket, timeout.Token));
+        AssertEvent(releasedEvent, "4287-R1", "updated", 4307);
+        AssertEvent(reservedEvent, "4287-R2", "updated", 4307);
+        Assert.Equal(
+            releasedEvent.RootElement.GetProperty("transactionId").GetString(),
+            reservedEvent.RootElement.GetProperty("transactionId").GetString());
+    }
+
+    private static void AssertEvent(JsonDocument document, string resourceId, string eventType, int remaining)
     {
         var root = document.RootElement;
         Assert.True(Guid.TryParse(root.GetProperty("transactionId").GetString(), out _));
-        Assert.Equal("4287-R1", root.GetProperty("resourceId").GetString());
+        Assert.Equal(resourceId, root.GetProperty("resourceId").GetString());
         Assert.Equal(eventType, root.GetProperty("eventType").GetString());
         Assert.Equal(remaining, root.GetProperty("remainingCapacity").GetInt32());
     }

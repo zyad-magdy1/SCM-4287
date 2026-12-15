@@ -21,6 +21,7 @@ public sealed class RetailIntegrationFixture : IAsyncLifetime
     private readonly string _jwtSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
     private string _repositoryRoot = string.Empty;
     private int _ordersPort;
+    private int _inventoryPort;
     private bool _composeStarted;
 
     public HttpClient Client { get; private set; } = null!;
@@ -28,6 +29,8 @@ public sealed class RetailIntegrationFixture : IAsyncLifetime
     public string RepositoryRoot => _repositoryRoot;
 
     public Uri BaseAddress => new($"http://127.0.0.1:{_ordersPort}/");
+
+    public Uri InventoryAddress => new($"http://127.0.0.1:{_inventoryPort}");
 
     public Uri WebSocketAddress => new UriBuilder(BaseAddress) { Scheme = "ws", Path = "ws" }.Uri;
 
@@ -39,6 +42,11 @@ public sealed class RetailIntegrationFixture : IAsyncLifetime
     {
         _repositoryRoot = FindRepositoryRoot(AppContext.BaseDirectory);
         _ordersPort = GetAvailablePort();
+        do
+        {
+            _inventoryPort = GetAvailablePort();
+        }
+        while (_inventoryPort == _ordersPort);
         Client = new HttpClient
         {
             BaseAddress = BaseAddress,
@@ -203,6 +211,7 @@ public sealed class RetailIntegrationFixture : IAsyncLifetime
 
         startInfo.Environment["JWT_SECRET"] = _jwtSecret;
         startInfo.Environment["ORDERS_PORT"] = _ordersPort.ToString();
+        startInfo.Environment["INVENTORY_PORT"] = _inventoryPort.ToString();
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Could not start the Docker CLI.");

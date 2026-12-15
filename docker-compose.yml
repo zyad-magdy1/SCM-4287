@@ -6,6 +6,8 @@ services:
       dockerfile: Inventory/Dockerfile
     environment:
       Grpc__Address: http://0.0.0.0:50051
+    ports:
+      - "127.0.0.1:${INVENTORY_PORT:-50051}:50051"
   orders:
     image: scm-4287-order-service:1.0.0
     build:

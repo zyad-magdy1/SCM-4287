@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Inventory -> D:\sams\project\SCM-4287-CSharp\Inventory\bin\Debug\net10.0\InventoryService.dll
+  Inventory.Tests -> D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.53] Skipping: Inventory.Tests (could not load dependent assembly 'Inventory.Tests'): Could not load file or assembly 'D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll'. An Application Control policy has blocked this file. (0x800711C7)
+No test is available in D:\sams\project\SCM-4287-CSharp\tests\Inventory.Tests\bin\Debug\net10.0\Inventory.Tests.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+Additionally, path to test adapters can be specified using /TestAdapterPath command. Example  /TestAdapterPath:<pathToCustomAdapters>.

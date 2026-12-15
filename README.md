@@ -40,11 +40,12 @@ dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Deb
 dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=Security"
 dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=Soap"
 dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=WebSocket"
+dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=Grpc"
 ```
 
-The tests cover REST CRUD and business-rule boundaries, rejected-operation state preservation, gRPC timeouts, SOAP success and Fault responses, WebSocket notifications, and JWT validation and authorization. The labelled API, security, deployment, and pipeline logs are `evidence/api-tests.log`, `evidence/security-tests.log`, `evidence/deployment-verification.log`, and `evidence/pipeline-build-and-tests.log`.
+The tests cover REST CRUD and business-rule boundaries, rejected-operation state preservation, gRPC timeouts and compensation, all five direct InventoryService gRPC operations over HTTP/2, SOAP success and Fault responses, WebSocket notifications, and JWT validation and authorization. The integration fixture binds its temporary InventoryService gRPC port to loopback only. The labelled API, security, deployment, and pipeline logs are `evidence/api-tests.log`, `evidence/security-tests.log`, `evidence/deployment-verification.log`, and `evidence/pipeline-build-and-tests.log`.
 
-On this Windows workstation, the enforced Enterprise Code Integrity policy can block unsigned test assemblies; it blocked the Release `InventoryService.dll` when VSTest loaded it. The Release build succeeds, and the full suite was run in Debug. Do not weaken the machine's security policy; use an approved signed or trusted development environment if test assemblies are blocked.
+The complete Release suite was verified on 2026-12-16: 13 Inventory.Tests and 20 Integration.Tests passed. Debug test execution has previously been blocked intermittently by Windows Application Control; do not weaken the machine's security policy. The deployment script verifies that each test project actually reports executed tests, rather than trusting a zero exit code when a runner skipped an assembly.
 
 ## Run the services and clients
 
@@ -107,7 +108,7 @@ kubectl -n scm-4287 port-forward svc/inventory 50051:50051
 
 ## Phase 6: Docker and Kubernetes
 
-Both multi-stage Dockerfiles target .NET 10. The versioned local images are `scm-4287-order-service:1.0.0` and `scm-4287-inventory-service:1.0.0`. Docker Compose keeps InventoryService on its private network and binds OrderService only to `127.0.0.1`.
+Both multi-stage Dockerfiles target .NET 10. The versioned local images are `scm-4287-order-service:1.0.0` and `scm-4287-inventory-service:1.0.0`. Docker Compose binds OrderService and the local gRPC diagnostic port to `127.0.0.1`; Kubernetes exposes both services only as `ClusterIP`.
 
 To run both containers and verify OrderService can query InventoryService over gRPC through the internal SOAP endpoint:
 

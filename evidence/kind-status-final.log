@@ -1,0 +1,12 @@
+COMMAND: kubectl --context kind-scm-4287 get deployments,pods,services -n scm-4287 -o wide
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                             SELECTOR
+deployment.apps/inventory   1/1     1            1           22h   inventory    scm-4287-inventory-service:1.0.0   app=inventory
+deployment.apps/orders      1/1     1            1           22h   orders       scm-4287-order-service:1.0.0       app=orders
+
+NAME                            READY   STATUS    RESTARTS      AGE     IP           NODE                     NOMINATED NODE   READINESS GATES
+pod/inventory-9865664ff-65hrb   1/1     Running   2 (38m ago)   7h52m   10.244.0.4   scm-4287-control-plane   <none>           <none>
+pod/orders-869b69f895-n9gxz     1/1     Running   2 (38m ago)   7h44m   10.244.0.6   scm-4287-control-plane   <none>           <none>
+
+NAME                TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)     AGE   SELECTOR
+service/inventory   ClusterIP   10.96.50.43   <none>        50051/TCP   22h   app=inventory
+service/orders      ClusterIP   10.96.74.36   <none>        8000/TCP    22h   app=orders
