@@ -131,7 +131,14 @@ The script uses the `Recreate` Deployment strategy because each service owns in-
 
 ## SOAP availability
 
-OrderService exposes SOAP 1.1 `GetAvailability(resourceId)` at `POST /soap`. CoreWCF generates the WSDL at `/soap?wsdl` (also available through `/soap/wsdl`); this runtime WSDL is the contract source. The operation reads through InventoryService gRPC, and an unknown resource returns a SOAP Fault. XML request examples are in `Orders/soap/`.
+OrderService exposes SOAP 1.1 `GetAvailability(resourceId)` at `POST /soap`. The checked-in WSDL was downloaded from the running CoreWCF endpoint at `/soap?wsdl`; its imported contract and schemas are included alongside it:
+
+- `Orders/soap/availability.wsdl`
+- `Orders/soap/availability-contract.wsdl`
+- `Orders/soap/availability-types.xsd`
+- `Orders/soap/serialization-types.xsd`
+
+The local WSDL imports use relative filenames. The service also generates its WSDL at runtime at `/soap?wsdl` (available through `/soap/wsdl`); update the service address in a generated client configuration when OrderService is not listening at `http://localhost:8000/soap`. The operation reads through InventoryService gRPC, and an unknown resource returns a SOAP Fault. XML request examples are in `Orders/soap/`.
 
 With both services running, the SOAP console client creates an order through REST, verifies that SOAP availability reflects the reduced capacity, sends an unknown-resource request, and cancels the order:
 
