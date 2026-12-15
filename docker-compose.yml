@@ -16,6 +16,6 @@ services:
       INVENTORY_URL: http://inventory:50051
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${ORDERS_PORT:-8000}:8000"
     depends_on:
       - inventory

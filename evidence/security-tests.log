@@ -1,0 +1,5 @@
+Security integration tests (Category=Security) - 2026-12-15T03:07:11.0839946+02:00
+Test run for D:\sams\project\SCM-4287-CSharp\tests\Integration.Tests\bin\Debug\net10.0\Integration.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     8, Skipped:     0, Total:     8, Duration: 145 ms - Integration.Tests.dll (net10.0)

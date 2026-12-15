@@ -1,0 +1,23 @@
+Kubernetes deployment verification - 2026-12-15T03:01:29.7188727+02:00
+Command: kubectl --context kind-scm-4287 get deployments,pods,services -n scm-4287 -o wide
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                             SELECTOR
+deployment.apps/inventory   1/1     1            1           22m   inventory    scm-4287-inventory-service:1.0.0   app=inventory
+deployment.apps/orders      1/1     1            1           22m   orders       scm-4287-order-service:1.0.0       app=orders
+
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE                     NOMINATED NODE   READINESS GATES
+pod/inventory-689757c7dd-zxlvh   1/1     Running   0          21m   10.244.0.7   scm-4287-control-plane   <none>           <none>
+pod/orders-65b7758b7b-h6kvc      1/1     Running   0          21m   10.244.0.8   scm-4287-control-plane   <none>           <none>
+
+NAME                TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)     AGE   SELECTOR
+service/inventory   ClusterIP   10.96.50.43   <none>        50051/TCP   22m   app=inventory
+service/orders      ClusterIP   10.96.74.36   <none>        8000/TCP    22m   app=orders
+Command: kubectl --context kind-scm-4287 rollout status deployment/inventory -n scm-4287 --timeout=30s
+deployment "inventory" successfully rolled out
+Command: kubectl --context kind-scm-4287 rollout status deployment/orders -n scm-4287 --timeout=30s
+deployment "orders" successfully rolled out
+Command: kubectl --context kind-scm-4287 -n scm-4287 port-forward svc/orders 18087:8000
+SOAP-over-port-forward HTTP 200: resourceId=4287-R1 remaining=4307
+Forwarding from 127.0.0.1:18087 -> 8000
+Forwarding from [::1]:18087 -> 8000
+Handling connection for 18087
+Handling connection for 18087

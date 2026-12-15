@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Scm4287.Inventory.Tests;
 
+[Trait("Category", "Inventory")]
 public sealed class InventoryStoreTests
 {
     [Fact]

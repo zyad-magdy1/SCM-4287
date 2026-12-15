@@ -25,25 +25,27 @@ app.Run();
 public sealed class InventoryRpcService(InventoryStore store) : InventoryApi.InventoryApiBase
 {
     public override Task<StockReply> GetAvailability(AvailabilityRequest request, ServerCallContext context) =>
-        Execute(() => store.GetAvailability(request.ResourceId));
+        Execute(context, () => store.GetAvailability(request.ResourceId));
 
     public override Task<StockReply> Reserve(ReserveRequest request, ServerCallContext context) =>
-        Execute(() => store.Reserve(request.ResourceId, request.Quantity, request.ReservationId));
+        Execute(context, () => store.Reserve(request.ResourceId, request.Quantity, request.ReservationId));
 
     public override Task<StockReply> Adjust(AdjustRequest request, ServerCallContext context) =>
-        Execute(() => store.Adjust(request.ResourceId, request.Delta, request.OperationId));
+        Execute(context, () => store.Adjust(request.ResourceId, request.Delta, request.OperationId));
 
     public override Task<StockReply> Release(ReleaseRequest request, ServerCallContext context) =>
-        Execute(() => store.Release(request.ReservationId));
+        Execute(context, () => store.Release(request.ReservationId));
 
     public override Task<ResetReply> Reset(ResetRequest request, ServerCallContext context)
     {
+        EnsureRequestActive(context);
         var resources = store.Reset().Select(ToReply);
         return Task.FromResult(new ResetReply { Availabilities = { resources } });
     }
 
-    private static Task<StockReply> Execute(Func<StockSnapshot> operation)
+    private static Task<StockReply> Execute(ServerCallContext context, Func<StockSnapshot> operation)
     {
+        EnsureRequestActive(context);
         try
         {
             return Task.FromResult(ToReply(operation()));
@@ -51,6 +53,14 @@ public sealed class InventoryRpcService(InventoryStore store) : InventoryApi.Inv
         catch (InventoryStoreException exception)
         {
             throw new RpcException(new Status(exception.StatusCode, exception.Message));
+        }
+    }
+
+    private static void EnsureRequestActive(ServerCallContext context)
+    {
+        if (context.CancellationToken.IsCancellationRequested)
+        {
+            throw new RpcException(new Status(StatusCode.Cancelled, "The request was cancelled."));
         }
     }
 

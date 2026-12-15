@@ -1,6 +1,6 @@
 # SCM-4287 Retail
 
-Phases 1–6 provide the InventoryService gRPC service, OrderService REST CRUD, SOAP availability, WebSocket notifications, JWT security, console clients, Docker images, Kubernetes manifests, and focused xUnit tests.
+Phases 1–7 provide the InventoryService gRPC service, OrderService REST CRUD, SOAP availability, WebSocket notifications, JWT security, console clients, Docker images, Kubernetes manifests, and unit and integration tests.
 
 ## Assignment configuration
 
@@ -18,9 +18,10 @@ InventoryService reads this file when it starts. Its gRPC address is configurabl
 
 - .NET 10 SDK
 - Git
-- Docker, kind, and kubectl are needed only for the later deployment phase
+- Docker Engine and Docker Compose for integration tests and deployment
+- kind and kubectl for Kubernetes deployment
 
-Direct NuGet dependencies use pinned versions in the project files: Grpc.AspNetCore and Grpc.Net.Client `2.66.0`, Google.Protobuf `3.28.2`, Grpc.Tools `2.66.0`, Microsoft.AspNetCore.Authentication.JwtBearer `8.0.11`, Swashbuckle.AspNetCore `6.9.0`, CoreWCF.Http and CoreWCF.Primitives `1.9.2`, Microsoft.Bcl.Cryptography `10.0.16`, xUnit `2.9.2`, xunit.runner.visualstudio `2.8.2`, and Microsoft.NET.Test.Sdk `17.12.0`.
+Direct NuGet dependencies use pinned versions in the project files: Grpc.AspNetCore and Grpc.Net.Client `2.66.0`, Google.Protobuf `3.28.2`, Grpc.Tools `2.66.0`, Microsoft.AspNetCore.Authentication.JwtBearer `10.0.16`, Swashbuckle.AspNetCore `6.9.0`, CoreWCF.Http and CoreWCF.Primitives `1.9.2`, Microsoft.Bcl.Cryptography `10.0.16`, xUnit `2.9.2`, xunit.runner.visualstudio `2.8.2`, and Microsoft.NET.Test.Sdk `17.12.0`.
 
 ## Build and test
 
@@ -28,9 +29,22 @@ From the repository root:
 
 ```powershell
 dotnet restore Retail.sln
-dotnet build Retail.sln --no-restore
-dotnet test Retail.sln --no-build
+dotnet build Retail.sln --configuration Release
+dotnet test Retail.sln --configuration Debug
 ```
+
+Docker must be running when the integration tests execute. They start isolated Compose services with a temporary port and random test-only JWT key, then remove the containers and network. The integration test categories can also be run separately:
+
+```powershell
+dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=Api"
+dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=Security"
+dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=Soap"
+dotnet test tests/Integration.Tests/Integration.Tests.csproj --configuration Debug --filter "Category=WebSocket"
+```
+
+The tests cover REST CRUD and business-rule boundaries, rejected-operation state preservation, gRPC timeouts, SOAP success and Fault responses, WebSocket notifications, and JWT validation and authorization. The labelled API, security, deployment, and pipeline logs are `evidence/api-tests.log`, `evidence/security-tests.log`, `evidence/deployment-verification.log`, and `evidence/pipeline-build-and-tests.log`.
+
+On this Windows workstation, the enforced Enterprise Code Integrity policy can block unsigned test assemblies; it blocked the Release `InventoryService.dll` when VSTest loaded it. The Release build succeeds, and the full suite was run in Debug. Do not weaken the machine's security policy; use an approved signed or trusted development environment if test assemblies are blocked.
 
 ## Run the services and clients
 
@@ -136,3 +150,7 @@ dotnet run --project Clients/WebSocketClient/WebSocketClient.csproj
 ```
 
 The in-memory inventory is protected by a lock. A rejected operation leaves its state unchanged. Reset restores the configured capacities and clears reservation and adjustment IDs.
+
+## External sources and AI assistance
+
+The application and tests were developed with assistance from GitHub Copilot (AI). No third-party source files were copied into the repository. NuGet dependencies are listed above; generated gRPC client and server code is produced from the checked-in `Contracts/inventory.proto` file by the pinned `Grpc.Tools` package.
