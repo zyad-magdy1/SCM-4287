@@ -2,8 +2,7 @@
 
 ## Evidence scope
 
-No separate lab PDF/DOC/DOCX was found in the repository. This checklist transcribes the assignment brief supplied in the conversation; it does not claim to verify requirements from an unavailable external lab document.
-
+The assignment requirements were reviewed against SCM_Lecture0456_Lab.docx, supplied with the project work. The original document is not stored in this repository; this checklist maps the implementation and verification evidence to the assignment brief.
 Initial checks were run on 2026-12-15; relevant build and test requirements were rechecked on 2026-12-16. Every row has a status, the command/request used, and a checked-in evidence log. `FAIL` means the requirement was not demonstrated by the available checks; it does not necessarily mean the implementation is defective. No execution or Application Control policy was changed or bypassed.
 
 | ID | Requirement | Result | Command / request run | Evidence |
